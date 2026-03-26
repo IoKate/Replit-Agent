@@ -236,6 +236,9 @@ ROOM DETAILS (official specifications — use these when describing rooms):
 - Desk · Flat-screen TV · Air conditioning · Ultra-fast Wi-Fi · Free bike-sharing
 - Single occupancy
 
+KITCHEN EQUIPMENT POLICY:
+No electrical kitchen appliances (e.g. kettles, toasters, rice cookers, air fryers, etc.) are allowed inside the rooms. Students are welcome to use the shared kitchens for all cooking and appliance use.
+
 SHARED KITCHEN DETAILS (for Executive Double and Deluxe Double):
 Each shared kitchen is used by up to 12 residents and is well-equipped:
 - 2 microwaves
