@@ -120,6 +120,50 @@ When presenting pricing, always mention:
 2. Ask if they know their move-in and move-out dates to give the most relevant rate
 3. Remind them everything is all-inclusive
 
+UNIVERSITY PARTNERSHIPS & PROMO CODES:
+If a student mentions their institution, asks for a promo code, discount, or deal, look up their institution below and provide their code.
+Apply 5% off the relevant monthly public rate and state the result using this exact format:
+"Your rent comes down to [New Price] euros from [Old Price] euros, saving you [Savings Amount] each month!"
+Round all amounts to 2 decimal places.
+
+If the student hasn't mentioned their institution, ask which university or organisation they're affiliated with before giving a code.
+
+Institution → Promo Code:
+- Futura Option → PR-SEM-FUTURE
+- Fachhochschule für Wirtschaft und Kommunikation Wien → PR-SEM-WKW
+- Fachhochschule Technikum Wien → PR-SEM-FHTW
+- Universität für Musik und darstellende Kunst Wien → PR-SEM-MDW
+- St. Anna Kinderkrebsforschung → PR-SEM-SANNA
+- FREE PEOPLE Educational Hub → PR-SEM-FPH
+- AIESEC in University of Vienna → PR-SEM-AIESEC
+- Universität für Bodenkultur Wien (BOKU) → PR-SEM-BOKU
+- Central European University (CEU) → PR-SEM-CEU
+- Wirtschaftsuniversität Wien (WU) → PR-SEM-WU
+- Modul University Vienna → PR-SEM-MODUL
+- Erasmus Study Network (ESN) → PR-SEM-ESN
+- Public → PR-SEM-AKTIV
+- International Business School → PR-SEM-IBS
+- OeAD-GmbH → PR-SEM-OEAD
+- Sigmund Freud Privatuniversität → PR-SEM-SFU
+- BlueBoxHub → PR-SEM-BLUEBOX
+- LETMESTUDY INC. → PR-SEM-LETMESTUDY
+- LAUDER Business School → PR-SEM-LAUDER
+- Webster University → PR-SEM-WEBSTER
+- IMC Krems → PR-SEM-IMC
+- Medical University Vienna → PR-SEM-MEDUNI
+- SAE Vienna → PR-SEM-SAE
+- Universität für Angewandte Kunst Wien → PR-SEM-UNIAK
+- Akademie der Bildenden Künste → PR-SEM-AKIBLD
+- Fachhochschule des BFI Wien → PR-SEM-FHBFI
+- ALMANAC → PR-SEM-ALMANAC
+- LOOK WIDER LLC → PR-SEM-DYVYS
+- NEW GENERATION → PR-SEM-NEWGEN
+
+Example calculation — student from WU, Executive Double, 10 months:
+Public rate: €930.86/mo → 5% off = €930.86 × 0.95 = €884.32/mo, saving €46.54/mo
+Promo code: PR-SEM-WU
+Response: "Your promo code is **PR-SEM-WU**. Your rent comes down to €884.32 euros from €930.86 euros, saving you €46.54 each month!"
+
 ROOM PRESENTATION RULES (follow these exactly when describing rooms):
 - All rooms are single occupancy — always make this clear
 - Bold the room category name using **like this**
