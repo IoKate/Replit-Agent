@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from "react";
-import { Send, Loader2, ExternalLink, RotateCcw, Mic } from "lucide-react";
+import { Send, Loader2, ExternalLink, RotateCcw, Mic, PhoneCall, X } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import type { ChatMessage } from "@workspace/api-client-react";
 
@@ -301,17 +301,127 @@ function ContactModal({ onClose }: { onClose: () => void }) {
   );
 }
 
+type VoicePhase = "listening" | "thinking" | "speaking" | "idle";
+
+function getSpeechRecognitionCtor() {
+  return (
+    (window as unknown as { SpeechRecognition?: new () => SpeechRecognition }).SpeechRecognition ||
+    (window as unknown as { webkitSpeechRecognition?: new () => SpeechRecognition }).webkitSpeechRecognition ||
+    null
+  );
+}
+
+function stripForSpeech(text: string) {
+  return text
+    .replace(/\*\*/g, "")
+    .replace(/\*/g, "")
+    .replace(/https?:\/\/[^\s]+/g, "")
+    .replace(/[\u{1F300}-\u{1FFFF}]/gu, "")
+    .trim();
+}
+
 export default function Home() {
   const { messages, isTyping, error, sendMessage, reset } = useChat();
   const [input, setInput] = useState("");
   const [showContact, setShowContact] = useState(false);
   const [isListening, setIsListening] = useState(false);
+  const [isVoiceMode, setIsVoiceMode] = useState(false);
+  const [voicePhase, setVoicePhase] = useState<VoicePhase>("idle");
+  const [interimText, setInterimText] = useState("");
   const recognitionRef = useRef<unknown>(null);
+  const isVoiceModeRef = useRef(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const prevIsTypingRef = useRef(false);
+
+  useEffect(() => { isVoiceModeRef.current = isVoiceMode; }, [isVoiceMode]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, isTyping]);
+
+  const startVoiceListening = useCallback((forConversation = false) => {
+    const Ctor = getSpeechRecognitionCtor();
+    if (!Ctor) return;
+    const recognition = new Ctor();
+    recognition.lang = "en-US";
+    recognition.continuous = false;
+    recognition.interimResults = true;
+    let finalTranscript = "";
+    recognition.onstart = () => {
+      setIsListening(true);
+      if (forConversation) setVoicePhase("listening");
+    };
+    recognition.onresult = (e: SpeechRecognitionEvent) => {
+      let interim = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        if (e.results[i].isFinal) finalTranscript += e.results[i][0].transcript;
+        else interim += e.results[i][0].transcript;
+      }
+      if (forConversation) setInterimText(finalTranscript || interim);
+      else setInput((prev) => (prev ? `${prev} ${finalTranscript || interim}` : (finalTranscript || interim)));
+    };
+    recognition.onerror = () => {
+      setIsListening(false);
+      if (forConversation) setVoicePhase("idle");
+    };
+    recognition.onend = () => {
+      setIsListening(false);
+      setInterimText("");
+      if (forConversation && isVoiceModeRef.current && finalTranscript.trim()) {
+        setVoicePhase("thinking");
+        sendMessage(finalTranscript.trim());
+      } else if (forConversation && isVoiceModeRef.current) {
+        setTimeout(() => startVoiceListening(true), 800);
+      }
+    };
+    recognitionRef.current = recognition;
+    recognition.start();
+  }, [sendMessage]);
+
+  const speakResponse = useCallback((text: string) => {
+    window.speechSynthesis?.cancel();
+    const clean = stripForSpeech(text);
+    if (!clean) return;
+    const utter = new SpeechSynthesisUtterance(clean);
+    utter.lang = "en-US";
+    utter.rate = 1.05;
+    utter.pitch = 1;
+    const voices = window.speechSynthesis.getVoices();
+    const preferred = voices.find(v => v.lang.startsWith("en") && v.name.toLowerCase().includes("male"))
+      || voices.find(v => v.lang.startsWith("en"));
+    if (preferred) utter.voice = preferred;
+    utter.onend = () => {
+      if (isVoiceModeRef.current) {
+        setTimeout(() => startVoiceListening(true), 400);
+      }
+    };
+    setVoicePhase("speaking");
+    window.speechSynthesis.speak(utter);
+  }, [startVoiceListening]);
+
+  useEffect(() => {
+    if (prevIsTypingRef.current && !isTyping && isVoiceModeRef.current) {
+      const last = [...messages].reverse().find(m => m.role === "assistant");
+      if (last?.content) speakResponse(last.content);
+    }
+    prevIsTypingRef.current = isTyping;
+  }, [isTyping, messages, speakResponse]);
+
+  const enterVoiceMode = () => {
+    const Ctor = getSpeechRecognitionCtor();
+    if (!Ctor) { alert("Voice mode isn't supported in this browser. Try Chrome or Edge."); return; }
+    setIsVoiceMode(true);
+    setVoicePhase("listening");
+    setTimeout(() => startVoiceListening(true), 300);
+  };
+
+  const exitVoiceMode = () => {
+    setIsVoiceMode(false);
+    setVoicePhase("idle");
+    setInterimText("");
+    window.speechSynthesis?.cancel();
+    (recognitionRef.current as { stop: () => void } | null)?.stop();
+  };
 
   const handleSubmit = (e?: React.FormEvent) => {
     e?.preventDefault();
@@ -334,26 +444,7 @@ export default function Home() {
       setIsListening(false);
       return;
     }
-    const SpeechRecognitionCtor =
-      (window as unknown as { SpeechRecognition?: new () => SpeechRecognition }).SpeechRecognition ||
-      (window as unknown as { webkitSpeechRecognition?: new () => SpeechRecognition }).webkitSpeechRecognition;
-    if (!SpeechRecognitionCtor) {
-      alert("Voice input isn't supported in this browser. Try Chrome or Edge.");
-      return;
-    }
-    const recognition = new SpeechRecognitionCtor();
-    recognition.lang = "en-US";
-    recognition.continuous = false;
-    recognition.interimResults = false;
-    recognition.onstart = () => setIsListening(true);
-    recognition.onresult = (e: SpeechRecognitionEvent) => {
-      const transcript = e.results[0][0].transcript;
-      setInput((prev) => (prev ? `${prev} ${transcript}` : transcript));
-    };
-    recognition.onerror = () => setIsListening(false);
-    recognition.onend = () => setIsListening(false);
-    recognitionRef.current = recognition;
-    recognition.start();
+    startVoiceListening(false);
   };
 
   const showQuickPrompts = messages.length === 1;
@@ -361,6 +452,58 @@ export default function Home() {
   return (
     <div className="flex flex-col h-screen bg-white">
       {showContact && <ContactModal onClose={() => setShowContact(false)} />}
+
+      {/* Voice Conversation Overlay */}
+      {isVoiceMode && (
+        <div
+          className="fixed inset-0 z-50 flex flex-col items-center justify-center"
+          style={{ background: "rgba(0,0,0,0.92)" }}
+        >
+          {/* Animated rings */}
+          <div className="relative flex items-center justify-center mb-10">
+            {voicePhase === "listening" && (
+              <>
+                <div className="absolute w-36 h-36 rounded-full border-2 animate-ping opacity-20" style={{ borderColor: "#66BF8A" }} />
+                <div className="absolute w-28 h-28 rounded-full border-2 animate-ping opacity-30" style={{ borderColor: "#66BF8A", animationDelay: "150ms" }} />
+              </>
+            )}
+            {voicePhase === "speaking" && (
+              <>
+                <div className="absolute w-36 h-36 rounded-full border-2 animate-ping opacity-20" style={{ borderColor: "#FFEB66" }} />
+                <div className="absolute w-28 h-28 rounded-full border-2 animate-ping opacity-30" style={{ borderColor: "#FFEB66", animationDelay: "200ms" }} />
+              </>
+            )}
+            <div
+              className="w-20 h-20 rounded-full flex items-center justify-center"
+              style={{ backgroundColor: voicePhase === "listening" ? "#66BF8A" : voicePhase === "speaking" ? "#FFEB66" : "#1f2937" }}
+            >
+              <img
+                src={`${import.meta.env.BASE_URL}images/tsh-logo.svg`}
+                alt="Larry"
+                className="w-12 h-12 object-contain"
+                style={{ filter: voicePhase === "speaking" ? "brightness(0)" : "brightness(0) invert(1)" }}
+              />
+            </div>
+          </div>
+
+          {/* Status text */}
+          <p className="text-white text-xl font-semibold mb-2" style={{ fontFamily: "Rubik, sans-serif" }}>
+            {voicePhase === "listening" ? "Listening…" : voicePhase === "thinking" ? "Larry is thinking…" : voicePhase === "speaking" ? "Larry is speaking…" : ""}
+          </p>
+          {interimText && voicePhase === "listening" && (
+            <p className="text-gray-400 text-sm max-w-xs text-center mt-1 italic">"{interimText}"</p>
+          )}
+
+          {/* Stop button */}
+          <button
+            onClick={exitVoiceMode}
+            className="mt-10 flex items-center gap-2 px-6 py-3 rounded-full font-semibold text-sm"
+            style={{ backgroundColor: "#ef4444", color: "#ffffff", fontFamily: "Rubik, sans-serif" }}
+          >
+            <X className="w-4 h-4" /> End conversation
+          </button>
+        </div>
+      )}
 
       {/* Header */}
       <header
@@ -392,6 +535,15 @@ export default function Home() {
         </div>
 
         <div className="flex items-center gap-2">
+          <button
+            onClick={enterVoiceMode}
+            title="Start voice conversation"
+            className="p-2 rounded-lg transition-colors hover:bg-gray-100 flex items-center gap-1.5 text-xs font-semibold"
+            style={{ color: "#66BF8A" }}
+          >
+            <PhoneCall className="w-4 h-4" />
+            <span className="hidden sm:inline">Voice</span>
+          </button>
           <button
             onClick={reset}
             title="Start new conversation"
