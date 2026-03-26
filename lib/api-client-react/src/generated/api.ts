@@ -5,18 +5,28 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
+  MutationFunction,
   QueryFunction,
   QueryKey,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { HealthStatus } from "./api.schemas";
+import type {
+  ChatRequest,
+  ErrorResponse,
+  HealthStatus,
+  ReceiveWhatsappMessageBody,
+  Room,
+  VerifyWhatsappWebhookParams,
+} from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
-import type { ErrorType } from "../custom-fetch";
+import type { ErrorType, BodyType } from "../custom-fetch";
 
 type AwaitedInput<T> = PromiseLike<T> | T;
 
@@ -99,3 +109,352 @@ export function useHealthCheck<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * Returns list of student accommodation rooms at Social Hub Vienna
+ * @summary Get all available rooms
+ */
+export const getGetRoomsUrl = () => {
+  return `/api/rooms`;
+};
+
+export const getRooms = async (options?: RequestInit): Promise<Room[]> => {
+  return customFetch<Room[]>(getGetRoomsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetRoomsQueryKey = () => {
+  return [`/api/rooms`] as const;
+};
+
+export const getGetRoomsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getRooms>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof getRooms>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetRoomsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getRooms>>> = ({
+    signal,
+  }) => getRooms({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getRooms>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetRoomsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getRooms>>
+>;
+export type GetRoomsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get all available rooms
+ */
+
+export function useGetRooms<
+  TData = Awaited<ReturnType<typeof getRooms>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof getRooms>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetRoomsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Send a message to the AI sales agent
+ */
+export const getSendChatMessageUrl = () => {
+  return `/api/chat`;
+};
+
+export const sendChatMessage = async (
+  chatRequest: ChatRequest,
+  options?: RequestInit,
+): Promise<string> => {
+  return customFetch<string>(getSendChatMessageUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(chatRequest),
+  });
+};
+
+export const getSendChatMessageMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof sendChatMessage>>,
+    TError,
+    { data: BodyType<ChatRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof sendChatMessage>>,
+  TError,
+  { data: BodyType<ChatRequest> },
+  TContext
+> => {
+  const mutationKey = ["sendChatMessage"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof sendChatMessage>>,
+    { data: BodyType<ChatRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return sendChatMessage(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SendChatMessageMutationResult = NonNullable<
+  Awaited<ReturnType<typeof sendChatMessage>>
+>;
+export type SendChatMessageMutationBody = BodyType<ChatRequest>;
+export type SendChatMessageMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Send a message to the AI sales agent
+ */
+export const useSendChatMessage = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof sendChatMessage>>,
+    TError,
+    { data: BodyType<ChatRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof sendChatMessage>>,
+  TError,
+  { data: BodyType<ChatRequest> },
+  TContext
+> => {
+  return useMutation(getSendChatMessageMutationOptions(options));
+};
+
+/**
+ * @summary Verify WhatsApp webhook (Meta/Twilio challenge)
+ */
+export const getVerifyWhatsappWebhookUrl = (
+  params?: VerifyWhatsappWebhookParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/whatsapp/webhook?${stringifiedParams}`
+    : `/api/whatsapp/webhook`;
+};
+
+export const verifyWhatsappWebhook = async (
+  params?: VerifyWhatsappWebhookParams,
+  options?: RequestInit,
+): Promise<string> => {
+  return customFetch<string>(getVerifyWhatsappWebhookUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getVerifyWhatsappWebhookQueryKey = (
+  params?: VerifyWhatsappWebhookParams,
+) => {
+  return [`/api/whatsapp/webhook`, ...(params ? [params] : [])] as const;
+};
+
+export const getVerifyWhatsappWebhookQueryOptions = <
+  TData = Awaited<ReturnType<typeof verifyWhatsappWebhook>>,
+  TError = ErrorType<void>,
+>(
+  params?: VerifyWhatsappWebhookParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof verifyWhatsappWebhook>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getVerifyWhatsappWebhookQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof verifyWhatsappWebhook>>
+  > = ({ signal }) =>
+    verifyWhatsappWebhook(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof verifyWhatsappWebhook>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type VerifyWhatsappWebhookQueryResult = NonNullable<
+  Awaited<ReturnType<typeof verifyWhatsappWebhook>>
+>;
+export type VerifyWhatsappWebhookQueryError = ErrorType<void>;
+
+/**
+ * @summary Verify WhatsApp webhook (Meta/Twilio challenge)
+ */
+
+export function useVerifyWhatsappWebhook<
+  TData = Awaited<ReturnType<typeof verifyWhatsappWebhook>>,
+  TError = ErrorType<void>,
+>(
+  params?: VerifyWhatsappWebhookParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof verifyWhatsappWebhook>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getVerifyWhatsappWebhookQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Receive WhatsApp messages from Twilio webhook
+ */
+export const getReceiveWhatsappMessageUrl = () => {
+  return `/api/whatsapp/webhook`;
+};
+
+export const receiveWhatsappMessage = async (
+  receiveWhatsappMessageBody: ReceiveWhatsappMessageBody,
+  options?: RequestInit,
+): Promise<string> => {
+  const formUrlEncoded = new URLSearchParams();
+  formUrlEncoded.append(`Body`, receiveWhatsappMessageBody.Body);
+  formUrlEncoded.append(`From`, receiveWhatsappMessageBody.From);
+  if (receiveWhatsappMessageBody.To !== undefined) {
+    formUrlEncoded.append(`To`, receiveWhatsappMessageBody.To);
+  }
+
+  return customFetch<string>(getReceiveWhatsappMessageUrl(), {
+    ...options,
+    method: "POST",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+      ...options?.headers,
+    },
+    body: formUrlEncoded,
+  });
+};
+
+export const getReceiveWhatsappMessageMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof receiveWhatsappMessage>>,
+    TError,
+    { data: BodyType<ReceiveWhatsappMessageBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof receiveWhatsappMessage>>,
+  TError,
+  { data: BodyType<ReceiveWhatsappMessageBody> },
+  TContext
+> => {
+  const mutationKey = ["receiveWhatsappMessage"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof receiveWhatsappMessage>>,
+    { data: BodyType<ReceiveWhatsappMessageBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return receiveWhatsappMessage(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ReceiveWhatsappMessageMutationResult = NonNullable<
+  Awaited<ReturnType<typeof receiveWhatsappMessage>>
+>;
+export type ReceiveWhatsappMessageMutationBody =
+  BodyType<ReceiveWhatsappMessageBody>;
+export type ReceiveWhatsappMessageMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Receive WhatsApp messages from Twilio webhook
+ */
+export const useReceiveWhatsappMessage = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof receiveWhatsappMessage>>,
+    TError,
+    { data: BodyType<ReceiveWhatsappMessageBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof receiveWhatsappMessage>>,
+  TError,
+  { data: BodyType<ReceiveWhatsappMessageBody> },
+  TContext
+> => {
+  return useMutation(getReceiveWhatsappMessageMutationOptions(options));
+};

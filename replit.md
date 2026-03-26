@@ -15,82 +15,95 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **Validation**: Zod (`zod/v4`), `drizzle-zod`
 - **API codegen**: Orval (from OpenAPI spec)
 - **Build**: esbuild (CJS bundle)
+- **AI**: OpenAI via Replit AI Integrations (gpt-5.2, no API key required)
+- **Frontend**: React + Vite + Tailwind CSS + shadcn/ui + framer-motion
+
+## Applications
+
+### Social Hub Vienna Sales Agent (main app at `/`)
+A fully-featured AI-powered student accommodation sales website for Social Hub Vienna:
+- **Landing page**: Hero, room listings, amenities, CTA
+- **AI chat widget**: Floating bottom-right chat, streams SSE responses from GPT-5.2
+- **Rooms section**: Fetches 7 seeded rooms from the database (studio, single, shared, deluxe)
+- **WhatsApp webhook**: `/api/whatsapp/webhook` handles inbound WhatsApp messages via Twilio
+
+### API Server
+- `GET /api/rooms` — Returns all student accommodation rooms
+- `POST /api/chat` — SSE-streaming AI sales agent (Social Hub Vienna expert)
+- `GET /api/whatsapp/webhook` — Twilio/Meta webhook verification (WHATSAPP_VERIFY_TOKEN env var)
+- `POST /api/whatsapp/webhook` — Receives WhatsApp messages and replies via TwiML
+
+## WhatsApp Setup
+To activate WhatsApp:
+1. Create a Twilio account and enable WhatsApp Sandbox or WhatsApp Business
+2. Set these env vars: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_WHATSAPP_NUMBER`
+3. Set `WHATSAPP_VERIFY_TOKEN` to your chosen verification token
+4. Point your Twilio WhatsApp webhook to: `https://your-domain.com/api/whatsapp/webhook`
 
 ## Structure
 
 ```text
 artifacts-monorepo/
-├── artifacts/              # Deployable applications
-│   └── api-server/         # Express API server
+├── artifacts/
+│   ├── api-server/         # Express API server (chat, rooms, whatsapp routes)
+│   └── social-hub-vienna/  # React + Vite frontend (landing page + chat widget)
 ├── lib/                    # Shared libraries
 │   ├── api-spec/           # OpenAPI spec + Orval codegen config
 │   ├── api-client-react/   # Generated React Query hooks
 │   ├── api-zod/            # Generated Zod schemas from OpenAPI
-│   └── db/                 # Drizzle ORM schema + DB connection
-├── scripts/                # Utility scripts (single workspace package)
-│   └── src/                # Individual .ts scripts, run via `pnpm --filter @workspace/scripts run <script>`
-├── pnpm-workspace.yaml     # pnpm workspace (artifacts/*, lib/*, lib/integrations/*, scripts)
-├── tsconfig.base.json      # Shared TS options (composite, bundler resolution, es2022)
-├── tsconfig.json           # Root TS project references
-└── package.json            # Root package with hoisted devDeps
+│   ├── db/                 # Drizzle ORM schema + DB connection
+│   ├── integrations-openai-ai-server/ # OpenAI client (Replit AI integration)
+│   └── integrations-openai-ai-react/  # React hooks for voice/audio (not used currently)
+├── scripts/                # Utility scripts
+├── pnpm-workspace.yaml
+├── tsconfig.base.json
+├── tsconfig.json
+└── package.json
 ```
+
+## Database Schema
+
+- `rooms` — Room listings: id, name, type, description, price_per_month, available, amenities (jsonb), size, floor, image_url
+- `conversations` — AI conversation tracking (from OpenAI integration template)
+- `messages` — AI message history (from OpenAI integration template)
 
 ## TypeScript & Composite Projects
 
-Every package extends `tsconfig.base.json` which sets `composite: true`. The root `tsconfig.json` lists all packages as project references. This means:
+Every package extends `tsconfig.base.json` which sets `composite: true`. The root `tsconfig.json` lists all packages as project references.
 
-- **Always typecheck from the root** — run `pnpm run typecheck` (which runs `tsc --build --emitDeclarationOnly`). This builds the full dependency graph so that cross-package imports resolve correctly. Running `tsc` inside a single package will fail if its dependencies haven't been built yet.
-- **`emitDeclarationOnly`** — we only emit `.d.ts` files during typecheck; actual JS bundling is handled by esbuild/tsx/vite...etc, not `tsc`.
-- **Project references** — when package A depends on package B, A's `tsconfig.json` must list B in its `references` array. `tsc --build` uses this to determine build order and skip up-to-date packages.
+- **Always typecheck from the root** — run `pnpm run typecheck`
+- **`emitDeclarationOnly`** — we only emit `.d.ts` files during typecheck
 
 ## Root Scripts
 
-- `pnpm run build` — runs `typecheck` first, then recursively runs `build` in all packages that define it
+- `pnpm run build` — runs `typecheck` first, then recursively runs `build` in all packages
 - `pnpm run typecheck` — runs `tsc --build --emitDeclarationOnly` using project references
 
 ## Packages
 
 ### `artifacts/api-server` (`@workspace/api-server`)
 
-Express 5 API server. Routes live in `src/routes/` and use `@workspace/api-zod` for request and response validation and `@workspace/db` for persistence.
+Express 5 API server. Routes live in `src/routes/`:
+- `health.ts` — `GET /healthz`
+- `chat.ts` — `POST /chat` (AI sales agent with SSE streaming)
+- `rooms.ts` — `GET /rooms` (room listings from DB)
+- `whatsapp.ts` — `GET|POST /whatsapp/webhook` (Twilio WhatsApp integration)
 
-- Entry: `src/index.ts` — reads `PORT`, starts Express
-- App setup: `src/app.ts` — mounts CORS, JSON/urlencoded parsing, routes at `/api`
-- Routes: `src/routes/index.ts` mounts sub-routers; `src/routes/health.ts` exposes `GET /health` (full path: `/api/health`)
-- Depends on: `@workspace/db`, `@workspace/api-zod`
-- `pnpm --filter @workspace/api-server run dev` — run the dev server
-- `pnpm --filter @workspace/api-server run build` — production esbuild bundle (`dist/index.cjs`)
-- Build bundles an allowlist of deps (express, cors, pg, drizzle-orm, zod, etc.) and externalizes the rest
+### `artifacts/social-hub-vienna` (`@workspace/social-hub-vienna`)
+
+React + Vite frontend served at `/`. Main features:
+- `src/pages/home.tsx` — Full landing page
+- `src/components/ChatWidget.tsx` — Floating AI chat widget
+- `src/components/RoomCard.tsx` — Room listing cards
+- `src/hooks/use-chat.ts` — SSE streaming chat hook
+- `src/hooks/use-rooms.ts` — React Query hook for rooms
 
 ### `lib/db` (`@workspace/db`)
 
-Database layer using Drizzle ORM with PostgreSQL. Exports a Drizzle client instance and schema models.
-
-- `src/index.ts` — creates a `Pool` + Drizzle instance, exports schema
-- `src/schema/index.ts` — barrel re-export of all models
-- `src/schema/<modelname>.ts` — table definitions with `drizzle-zod` insert schemas (no models definitions exist right now)
-- `drizzle.config.ts` — Drizzle Kit config (requires `DATABASE_URL`, automatically provided by Replit)
-- Exports: `.` (pool, db, schema), `./schema` (schema only)
-
-Production migrations are handled by Replit when publishing. In development, we just use `pnpm --filter @workspace/db run push`, and we fallback to `pnpm --filter @workspace/db run push-force`.
+Database layer with schema:
+- `pnpm --filter @workspace/db run push` — push schema changes
+- `pnpm --filter @workspace/db run push-force` — force push (use with care)
 
 ### `lib/api-spec` (`@workspace/api-spec`)
 
-Owns the OpenAPI 3.1 spec (`openapi.yaml`) and the Orval config (`orval.config.ts`). Running codegen produces output into two sibling packages:
-
-1. `lib/api-client-react/src/generated/` — React Query hooks + fetch client
-2. `lib/api-zod/src/generated/` — Zod schemas
-
-Run codegen: `pnpm --filter @workspace/api-spec run codegen`
-
-### `lib/api-zod` (`@workspace/api-zod`)
-
-Generated Zod schemas from the OpenAPI spec (e.g. `HealthCheckResponse`). Used by `api-server` for response validation.
-
-### `lib/api-client-react` (`@workspace/api-client-react`)
-
-Generated React Query hooks and fetch client from the OpenAPI spec (e.g. `useHealthCheck`, `healthCheck`).
-
-### `scripts` (`@workspace/scripts`)
-
-Utility scripts package. Each script is a `.ts` file in `src/` with a corresponding npm script in `package.json`. Run scripts via `pnpm --filter @workspace/scripts run <script>`. Scripts can import any workspace package (e.g., `@workspace/db`) by adding it as a dependency in `scripts/package.json`.
+OpenAPI spec + codegen. Run `pnpm --filter @workspace/api-spec run codegen` after spec changes.

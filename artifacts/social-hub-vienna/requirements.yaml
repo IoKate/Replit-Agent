@@ -1,0 +1,20 @@
+packages:
+  "framer-motion": "For premium page transitions, scroll reveals, and chat widget animations"
+  "clsx": "For conditional class name merging"
+  "tailwind-merge": "For merging tailwind classes safely"
+  "lucide-react": "For UI icons"
+
+images:
+  - path: "artifacts/social-hub-vienna/public/images/logo-mark.png"
+    description: "A modern, minimalist monogram logo for a student accommodation brand named 'Social Hub', bold yellow and black geometric shape"
+    aspect_ratio: "1:1"
+  - path: "artifacts/social-hub-vienna/public/images/agent-avatar.png"
+    description: "A friendly, professional 3D illustrated avatar of a young hospitality agent, smiling, wearing a yellow lanyard, clean solid background"
+    aspect_ratio: "1:1"
+  - path: "artifacts/social-hub-vienna/public/images/abstract-pattern.png"
+    description: "Abstract geometric background pattern in warm yellow, light gray and deep charcoal, modern bauhaus inspired"
+    aspect_ratio: "16:9"
+
+notes:
+  - Chat streaming uses SSE format with `data: { content: string }` chunks
+  - The API client is pre-generated in `@workspace/api-client-react`

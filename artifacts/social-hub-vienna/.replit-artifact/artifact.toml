@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Social Hub Vienna"
+version = "1.0.0"
+id = "artifacts/social-hub-vienna"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 18287
+
+[services.development]
+run = "pnpm --filter @workspace/social-hub-vienna run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/social-hub-vienna", "run", "build" ]
+publicDir = "artifacts/social-hub-vienna/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "18287"
+BASE_PATH = "/"

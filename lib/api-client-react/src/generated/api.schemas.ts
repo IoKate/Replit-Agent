@@ -8,3 +8,58 @@
 export interface HealthStatus {
   status: string;
 }
+
+export type RoomType = (typeof RoomType)[keyof typeof RoomType];
+
+export const RoomType = {
+  studio: "studio",
+  single: "single",
+  shared: "shared",
+  deluxe: "deluxe",
+} as const;
+
+export interface Room {
+  id: number;
+  name: string;
+  type: RoomType;
+  description: string;
+  pricePerMonth: number;
+  available: boolean;
+  amenities: string[];
+  size: string;
+  floor?: number;
+  imageUrl?: string;
+}
+
+export type ChatMessageRole =
+  (typeof ChatMessageRole)[keyof typeof ChatMessageRole];
+
+export const ChatMessageRole = {
+  user: "user",
+  assistant: "assistant",
+} as const;
+
+export interface ChatMessage {
+  role: ChatMessageRole;
+  content: string;
+}
+
+export interface ChatRequest {
+  messages: ChatMessage[];
+}
+
+export interface ErrorResponse {
+  error: string;
+}
+
+export type VerifyWhatsappWebhookParams = {
+  "hub.mode"?: string;
+  "hub.challenge"?: string;
+  "hub.verify_token"?: string;
+};
+
+export type ReceiveWhatsappMessageBody = {
+  Body: string;
+  From: string;
+  To?: string;
+};

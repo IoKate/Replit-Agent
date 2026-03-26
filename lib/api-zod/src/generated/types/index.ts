@@ -6,4 +6,12 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./chatMessage";
+export * from "./chatMessageRole";
+export * from "./chatRequest";
+export * from "./errorResponse";
 export * from "./healthStatus";
+export * from "./receiveWhatsappMessageBody";
+export * from "./room";
+export * from "./roomType";
+export * from "./verifyWhatsappWebhookParams";

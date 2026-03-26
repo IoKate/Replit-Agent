@@ -14,3 +14,42 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * Returns list of student accommodation rooms at Social Hub Vienna
+ * @summary Get all available rooms
+ */
+export const GetRoomsResponseItem = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  type: zod.enum(["studio", "single", "shared", "deluxe"]),
+  description: zod.string(),
+  pricePerMonth: zod.number(),
+  available: zod.boolean(),
+  amenities: zod.array(zod.string()),
+  size: zod.string(),
+  floor: zod.number().optional(),
+  imageUrl: zod.string().optional(),
+});
+export const GetRoomsResponse = zod.array(GetRoomsResponseItem);
+
+/**
+ * @summary Send a message to the AI sales agent
+ */
+export const SendChatMessageBody = zod.object({
+  messages: zod.array(
+    zod.object({
+      role: zod.enum(["user", "assistant"]),
+      content: zod.string(),
+    }),
+  ),
+});
+
+/**
+ * @summary Verify WhatsApp webhook (Meta/Twilio challenge)
+ */
+export const VerifyWhatsappWebhookQueryParams = zod.object({
+  "hub.mode": zod.coerce.string().optional(),
+  "hub.challenge": zod.coerce.string().optional(),
+  "hub.verify_token": zod.coerce.string().optional(),
+});

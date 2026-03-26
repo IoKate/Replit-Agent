@@ -10,6 +10,12 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: chat
+    description: AI sales agent chat
+  - name: rooms
+    description: Student accommodation rooms
+  - name: whatsapp
+    description: WhatsApp webhook integration
 paths:
   /healthz:
     get:
@@ -24,6 +30,99 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /rooms:
+    get:
+      operationId: getRooms
+      tags: [rooms]
+      summary: Get all available rooms
+      description: Returns list of student accommodation rooms at Social Hub Vienna
+      responses:
+        "200":
+          description: List of rooms
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Room"
+  /chat:
+    post:
+      operationId: sendChatMessage
+      tags: [chat]
+      summary: Send a message to the AI sales agent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatRequest"
+      responses:
+        "200":
+          description: AI response (streamed as SSE)
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /whatsapp/webhook:
+    get:
+      operationId: verifyWhatsappWebhook
+      tags: [whatsapp]
+      summary: Verify WhatsApp webhook (Meta/Twilio challenge)
+      parameters:
+        - name: hub.mode
+          in: query
+          schema:
+            type: string
+        - name: hub.challenge
+          in: query
+          schema:
+            type: string
+        - name: hub.verify_token
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Challenge string returned
+          content:
+            text/plain:
+              schema:
+                type: string
+        "403":
+          description: Forbidden
+    post:
+      operationId: receiveWhatsappMessage
+      tags: [whatsapp]
+      summary: Receive WhatsApp messages from Twilio webhook
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                Body:
+                  type: string
+                From:
+                  type: string
+                To:
+                  type: string
+              required:
+                - Body
+                - From
+      responses:
+        "200":
+          description: TwiML response
+          content:
+            text/xml:
+              schema:
+                type: string
 components:
   schemas:
     HealthStatus:
@@ -33,4 +132,65 @@ components:
           type: string
       required:
         - status
-
+    Room:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        type:
+          type: string
+          enum: [studio, single, shared, deluxe]
+        description:
+          type: string
+        pricePerMonth:
+          type: number
+        available:
+          type: boolean
+        amenities:
+          type: array
+          items:
+            type: string
+        size:
+          type: string
+        floor:
+          type: integer
+        imageUrl:
+          type: string
+      required:
+        - id
+        - name
+        - type
+        - description
+        - pricePerMonth
+        - available
+        - amenities
+        - size
+    ChatMessage:
+      type: object
+      properties:
+        role:
+          type: string
+          enum: [user, assistant]
+        content:
+          type: string
+      required:
+        - role
+        - content
+    ChatRequest:
+      type: object
+      properties:
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChatMessage"
+      required:
+        - messages
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
