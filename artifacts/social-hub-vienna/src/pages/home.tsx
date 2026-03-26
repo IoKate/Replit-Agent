@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from "react";
-import { Send, Loader2, ExternalLink, RotateCcw } from "lucide-react";
+import { Send, Loader2, ExternalLink, RotateCcw, Mic } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import type { ChatMessage } from "@workspace/api-client-react";
 
@@ -305,6 +305,8 @@ export default function Home() {
   const { messages, isTyping, error, sendMessage, reset } = useChat();
   const [input, setInput] = useState("");
   const [showContact, setShowContact] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const recognitionRef = useRef<unknown>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -324,6 +326,34 @@ export default function Home() {
       e.preventDefault();
       handleSubmit();
     }
+  };
+
+  const toggleVoice = () => {
+    if (isListening) {
+      (recognitionRef.current as { stop: () => void } | null)?.stop();
+      setIsListening(false);
+      return;
+    }
+    const SpeechRecognitionCtor =
+      (window as unknown as { SpeechRecognition?: new () => SpeechRecognition }).SpeechRecognition ||
+      (window as unknown as { webkitSpeechRecognition?: new () => SpeechRecognition }).webkitSpeechRecognition;
+    if (!SpeechRecognitionCtor) {
+      alert("Voice input isn't supported in this browser. Try Chrome or Edge.");
+      return;
+    }
+    const recognition = new SpeechRecognitionCtor();
+    recognition.lang = "en-US";
+    recognition.continuous = false;
+    recognition.interimResults = false;
+    recognition.onstart = () => setIsListening(true);
+    recognition.onresult = (e: SpeechRecognitionEvent) => {
+      const transcript = e.results[0][0].transcript;
+      setInput((prev) => (prev ? `${prev} ${transcript}` : transcript));
+    };
+    recognition.onerror = () => setIsListening(false);
+    recognition.onend = () => setIsListening(false);
+    recognitionRef.current = recognition;
+    recognition.start();
   };
 
   const showQuickPrompts = messages.length === 1;
@@ -569,6 +599,19 @@ export default function Home() {
             className="flex-1 resize-none min-h-[44px] max-h-32 py-3 focus-visible:ring-0 focus-visible:border-[#66BF8A]"
             style={{ borderRadius: "6px", borderColor: "#e8e8e8" }}
           />
+          <button
+            type="button"
+            onClick={toggleVoice}
+            title={isListening ? "Stop listening" : "Speak your message"}
+            className="h-11 w-11 flex-shrink-0 flex items-center justify-center transition-all"
+            style={{
+              backgroundColor: isListening ? "#ef4444" : "#f3f4f6",
+              borderRadius: "6px",
+              color: isListening ? "#ffffff" : "#6b7280",
+            }}
+          >
+            <Mic className={`w-4 h-4 ${isListening ? "animate-pulse" : ""}`} />
+          </button>
           <button
             type="submit"
             disabled={!input.trim() || isTyping}
