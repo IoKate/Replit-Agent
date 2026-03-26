@@ -147,7 +147,7 @@ function AgentAvatar() {
   return (
     <div
       className="w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center p-1.5"
-      style={{ backgroundColor: "#66BF8A" }}
+      style={{ backgroundColor: "#000000" }}
     >
       <img
         src={`${import.meta.env.BASE_URL}images/tsh-logo.svg`}
