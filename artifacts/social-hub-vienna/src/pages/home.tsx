@@ -481,11 +481,19 @@ export default function Home() {
 
               {msg.role === "assistant" && msg.content && shouldShowPromoGuide(msg.content) && (
                 <div className="mt-3">
-                  <img
-                    src={`${import.meta.env.BASE_URL}promo-guide.png`}
-                    alt="Steps to your Semester Stay"
-                    className="rounded-xl w-full max-w-xs shadow-md border border-gray-100"
-                  />
+                  <a
+                    href={`${import.meta.env.BASE_URL}promo-guide.png`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Open full size"
+                  >
+                    <img
+                      src={`${import.meta.env.BASE_URL}promo-guide.png`}
+                      alt="Steps to your Semester Stay"
+                      className="rounded-xl w-full max-w-xs shadow-md border border-gray-100 hover:opacity-90 transition-opacity cursor-pointer"
+                    />
+                  </a>
+                  <p className="text-xs text-gray-400 mt-1">Tap to open full size</p>
                 </div>
               )}
 
