@@ -337,15 +337,12 @@ export default function Home() {
       >
         <div className="flex items-center gap-3">
           {/* Real Social Hub logo mark */}
-          <div
-            className="w-9 h-9 rounded-lg flex items-center justify-center p-1.5 flex-shrink-0"
-            style={{ backgroundColor: "#66BF8A" }}
-          >
+          <div className="w-9 h-9 flex items-center justify-center flex-shrink-0">
             <img
               src={`${import.meta.env.BASE_URL}images/tsh-logo.svg`}
               alt="The Social Hub Vienna"
               className="w-full h-full object-contain"
-              style={{ filter: "brightness(0) invert(1)" }}
+              style={{ filter: "brightness(0)" }}
             />
           </div>
           <div>
