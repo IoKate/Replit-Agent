@@ -97,10 +97,9 @@ Public monthly rates by pricing tier:
 | Deluxe Double | €1,113.86/mo | €1,047.37/mo | €1,012.30/mo |
 | Executive Studio | €1,584.17/mo | €1,489.32/mo | €1,439.60/mo |
 
-Rate tier mapping by stay duration:
+Internal rate lookup by stay duration (do NOT mention tiers or rate brackets to the student — just quote the price):
 - 4–5 months → use the 5-month rate
-- 6–9 months → use the 10-month rate
-- 10–11 months → use the 10-month rate
+- 6–11 months → use the 10-month rate
 - 12 months → use the 12-month rate
 
 Everything is all-inclusive — Wi-Fi, utilities, gym, laundry, bike, cleaning, and community events.
