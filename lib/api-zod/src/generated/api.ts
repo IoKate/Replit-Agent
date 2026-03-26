@@ -53,3 +53,91 @@ export const VerifyWhatsappWebhookQueryParams = zod.object({
   "hub.challenge": zod.coerce.string().optional(),
   "hub.verify_token": zod.coerce.string().optional(),
 });
+
+/**
+ * Returns a presigned GCS URL for direct upload. The client sends JSON
+metadata here, then uploads the file directly to the returned URL.
+
+ * @summary Request a presigned URL for file upload
+ */
+
+export const RequestUploadUrlBody = zod.object({
+  name: zod.string().min(1).describe("Original file name."),
+  size: zod.number().min(1).describe("File size in bytes."),
+  contentType: zod
+    .string()
+    .min(1)
+    .describe("MIME type of the file (e.g. image\/jpeg)."),
+});
+
+export const RequestUploadUrlResponse = zod.object({
+  uploadURL: zod.string().url().describe("Presigned GCS URL for PUT upload."),
+  objectPath: zod
+    .string()
+    .describe("Normalized object path (e.g. \/objects\/uploads\/uuid)."),
+  metadata: zod
+    .object({
+      name: zod.string().min(1).describe("Original file name."),
+      size: zod.number().min(1).describe("File size in bytes."),
+      contentType: zod
+        .string()
+        .min(1)
+        .describe("MIME type of the file (e.g. image\/jpeg)."),
+    })
+    .optional(),
+});
+
+/**
+ * Unconditionally public — no authentication or ACL checks.
+Searches PUBLIC_OBJECT_SEARCH_PATHS for the given file path.
+
+ * @summary Serve a public asset from PUBLIC_OBJECT_SEARCH_PATHS
+ */
+export const GetPublicObjectParams = zod.object({
+  filePath: zod.coerce
+    .string()
+    .describe("Relative file path within the public search paths."),
+});
+
+/**
+ * Serves object entities uploaded via presigned URLs.
+
+ * @summary Serve an object entity from PRIVATE_OBJECT_DIR
+ */
+export const GetStorageObjectParams = zod.object({
+  objectPath: zod.coerce
+    .string()
+    .describe("Object path within the private object dir."),
+});
+
+/**
+ * @summary List all knowledge entries
+ */
+export const ListKnowledgeResponseItem = zod.object({
+  id: zod.number(),
+  title: zod.string(),
+  sourceType: zod.enum(["url", "pdf", "image"]),
+  sourceUrl: zod.string().optional(),
+  mimeType: zod.string().optional(),
+  extractedText: zod.string().optional(),
+  status: zod.enum(["pending", "processing", "ready", "error"]),
+  createdAt: zod.date(),
+});
+export const ListKnowledgeResponse = zod.array(ListKnowledgeResponseItem);
+
+/**
+ * @summary Create a knowledge entry
+ */
+export const CreateKnowledgeBody = zod.object({
+  title: zod.string().optional(),
+  sourceType: zod.enum(["url", "pdf", "image"]),
+  sourceUrl: zod.string(),
+  mimeType: zod.string().optional(),
+});
+
+/**
+ * @summary Delete a knowledge entry
+ */
+export const DeleteKnowledgeParams = zod.object({
+  id: zod.coerce.number(),
+});

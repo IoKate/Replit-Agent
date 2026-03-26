@@ -1,6 +1,7 @@
 import { openai } from "@workspace/integrations-openai-ai-server";
 import { db } from "@workspace/db";
-import { roomsTable } from "@workspace/db/schema";
+import { roomsTable, knowledgeDocuments } from "@workspace/db/schema";
+import { eq } from "drizzle-orm";
 
 export const BOOKING_URL = "https://www.socialhubhotels.com/vienna/";
 
@@ -25,11 +26,30 @@ async function getRoomsContext(): Promise<string> {
   }
 }
 
-function buildSystemPrompt(roomsContext: string, channel: ChatChannel): string {
+async function getKnowledgeContext(): Promise<string> {
+  try {
+    const docs = await db
+      .select()
+      .from(knowledgeDocuments)
+      .where(eq(knowledgeDocuments.status, "ready"));
+    if (docs.length === 0) return "";
+    return docs
+      .map((d) => `--- ${d.title} (${d.sourceType}) ---\n${d.extractedText ?? ""}`)
+      .join("\n\n");
+  } catch {
+    return "";
+  }
+}
+
+function buildSystemPrompt(roomsContext: string, knowledgeContext: string, channel: ChatChannel): string {
   const channelNote =
     channel === "whatsapp"
       ? "\n- Keep replies SHORT (1-3 sentences max — this is WhatsApp)\n- Ask one question at a time"
       : "\n- Keep responses concise (2-4 sentences usually)\n- If unsure, say so and offer what you do know";
+
+  const knowledgeSection = knowledgeContext
+    ? `\n\nADDITIONAL KNOWLEDGE BASE:\nThe following information has been uploaded by staff and should be used when answering relevant questions:\n\n${knowledgeContext}`
+    : "";
 
   return `You are a warm, enthusiastic, and persuasive sales agent for Social Hub Vienna — a premium student accommodation in the heart of Vienna, Austria.
 
@@ -55,7 +75,7 @@ GUIDELINES:
 - Ask questions to understand what the student needs (budget, move-in date, preferences, university)
 - Highlight benefits relevant to their situation
 - Use emojis sparingly but naturally
-- NEVER make up prices or room details not in the data above${channelNote}`;
+- NEVER make up prices or room details not in the data above${channelNote}${knowledgeSection}`;
 }
 
 export async function runChatPipeline(
@@ -73,8 +93,8 @@ export async function runChatPipeline(
   channel: ChatChannel,
   options: { stream: boolean; onChunk?: (content: string) => void }
 ): Promise<void | string> {
-  const roomsContext = await getRoomsContext();
-  const systemPrompt = buildSystemPrompt(roomsContext, channel);
+  const [roomsContext, knowledgeContext] = await Promise.all([getRoomsContext(), getKnowledgeContext()]);
+  const systemPrompt = buildSystemPrompt(roomsContext, knowledgeContext, channel);
   const chatMessages = [{ role: "system" as const, content: systemPrompt }, ...messages];
 
   if (options.stream) {

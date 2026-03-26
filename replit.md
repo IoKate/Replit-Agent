@@ -32,6 +32,11 @@ A fully-featured AI-powered student accommodation sales website for Social Hub V
 - `POST /api/chat` — SSE-streaming AI sales agent (Social Hub Vienna expert)
 - `GET /api/whatsapp/webhook` — Twilio/Meta webhook verification (WHATSAPP_VERIFY_TOKEN env var)
 - `POST /api/whatsapp/webhook` — Receives WhatsApp messages and replies via TwiML
+- `GET /api/knowledge` — List all knowledge base entries
+- `POST /api/knowledge` — Create a knowledge entry (triggers background processing)
+- `DELETE /api/knowledge/:id` — Delete a knowledge entry and its stored file
+- `POST /api/storage/uploads/request-url` — Request presigned GCS upload URL
+- `GET /api/storage/objects/:objectPath` — Serve uploaded files from object storage
 
 ## WhatsApp Setup
 
@@ -75,6 +80,7 @@ artifacts-monorepo/
 - `rooms` — Room listings: id, name, type, description, price_per_month, available, amenities (jsonb), size, floor, image_url
 - `conversations` — AI conversation tracking (from OpenAI integration template)
 - `messages` — AI message history (from OpenAI integration template)
+- `knowledge_documents` — Knowledge base: id, title, source_type (url/pdf/image), source_url (GCS path or URL), extracted_text, status (pending/processing/ready/error), created_at
 
 ## TypeScript & Composite Projects
 
@@ -97,11 +103,18 @@ Express 5 API server. Routes live in `src/routes/`:
 - `chat.ts` — `POST /chat` (AI sales agent with SSE streaming)
 - `rooms.ts` — `GET /rooms` (room listings from DB)
 - `whatsapp.ts` — `GET|POST /whatsapp/webhook` (Twilio WhatsApp integration)
+- `storage.ts` — Object storage routes (presigned URL requests, file serving)
+- `knowledge.ts` — `GET|POST|DELETE /knowledge` (knowledge base CRUD)
+
+Services in `src/services/`:
+- `salesAgent.ts` — AI chat pipeline; now includes knowledge context from DB
+- `knowledgeProcessor.ts` — Background processor for URL fetch, PDF parse, image vision
 
 ### `artifacts/social-hub-vienna` (`@workspace/social-hub-vienna`)
 
 React + Vite frontend served at `/`. Main features:
-- `src/pages/home.tsx` — Full landing page
+- `src/pages/home.tsx` — Full landing page with AI chat
+- `src/pages/admin.tsx` — Knowledge base admin panel at `/admin` (unlisted, no auth required)
 - `src/components/ChatWidget.tsx` — Floating AI chat widget
 - `src/components/RoomCard.tsx` — Room listing cards
 - `src/hooks/use-chat.ts` — SSE streaming chat hook

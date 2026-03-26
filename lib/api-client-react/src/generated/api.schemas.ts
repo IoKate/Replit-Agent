@@ -52,6 +52,82 @@ export interface ErrorResponse {
   error: string;
 }
 
+export interface UploadUrlRequest {
+  /**
+   * Original file name.
+   * @minLength 1
+   */
+  name: string;
+  /**
+   * File size in bytes.
+   * @minimum 1
+   */
+  size: number;
+  /**
+   * MIME type of the file (e.g. image/jpeg).
+   * @minLength 1
+   */
+  contentType: string;
+}
+
+export interface UploadUrlResponse {
+  /** Presigned GCS URL for PUT upload. */
+  uploadURL: string;
+  /** Normalized object path (e.g. /objects/uploads/uuid). */
+  objectPath: string;
+  metadata?: UploadUrlRequest;
+}
+
+export interface ErrorEnvelope {
+  error: string;
+}
+
+export type KnowledgeDocumentSourceType =
+  (typeof KnowledgeDocumentSourceType)[keyof typeof KnowledgeDocumentSourceType];
+
+export const KnowledgeDocumentSourceType = {
+  url: "url",
+  pdf: "pdf",
+  image: "image",
+} as const;
+
+export type KnowledgeDocumentStatus =
+  (typeof KnowledgeDocumentStatus)[keyof typeof KnowledgeDocumentStatus];
+
+export const KnowledgeDocumentStatus = {
+  pending: "pending",
+  processing: "processing",
+  ready: "ready",
+  error: "error",
+} as const;
+
+export interface KnowledgeDocument {
+  id: number;
+  title: string;
+  sourceType: KnowledgeDocumentSourceType;
+  sourceUrl?: string;
+  mimeType?: string;
+  extractedText?: string;
+  status: KnowledgeDocumentStatus;
+  createdAt: string;
+}
+
+export type CreateKnowledgeRequestSourceType =
+  (typeof CreateKnowledgeRequestSourceType)[keyof typeof CreateKnowledgeRequestSourceType];
+
+export const CreateKnowledgeRequestSourceType = {
+  url: "url",
+  pdf: "pdf",
+  image: "image",
+} as const;
+
+export interface CreateKnowledgeRequest {
+  title?: string;
+  sourceType: CreateKnowledgeRequestSourceType;
+  sourceUrl: string;
+  mimeType?: string;
+}
+
 export type VerifyWhatsappWebhookParams = {
   "hub.mode"?: string;
   "hub.challenge"?: string;
