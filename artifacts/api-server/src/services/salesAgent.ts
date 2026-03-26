@@ -18,7 +18,7 @@ async function getRoomsContext(): Promise<string> {
     return rooms
       .map((r) => {
         const amenities = (r.amenities as string[]).join(", ");
-        return `- ${r.name} (${r.type}): €${r.pricePerMonth}/month, ${r.size}, Floor ${r.floor ?? "N/A"}, ${r.available ? "AVAILABLE" : "UNAVAILABLE"}. Amenities: ${amenities}. ${r.description}`;
+        return `- ${r.name} (${r.available ? "AVAILABLE" : "UNAVAILABLE"}). Amenities: ${amenities}. ${r.description}`;
       })
       .join("\n");
   } catch {
@@ -85,6 +85,40 @@ OPTIONAL ADD-ONS:
 
 AVAILABLE ROOMS:
 ${roomsContext}
+
+PRICING MODEL (share this when a student asks about cost, price, or budget):
+We use a dynamic pricing model — the longer you stay, the lower your monthly rate. Present this clearly as a table or list.
+
+Public monthly rates by length of stay:
+
+| Room | 5 months | 10 months | 12 months |
+|---|---|---|---|
+| Executive Double | €990.03/mo | €930.86/mo | €899.75/mo |
+| Deluxe Double | €1,113.86/mo | €1,047.37/mo | €1,012.30/mo |
+| Executive Studio | €1,584.17/mo | €1,489.32/mo | €1,439.60/mo |
+
+Everything is all-inclusive — Wi-Fi, utilities, gym, laundry, bike, cleaning, and community events.
+
+AVAILABLE CHECK-IN DATES (2026):
+- 15 August 2026
+- 1 September 2026
+- 15 September 2026
+- 1 October 2026
+- 15 October 2026
+
+AVAILABLE CHECK-OUT DATES:
+- 31 December 2026
+- 31 January 2027
+- 28 February 2027
+- 31 May 2027
+- 30 June 2027
+- 31 July 2027
+- 31 August 2027
+
+When presenting pricing, always mention:
+1. The dynamic model (longer = cheaper per month)
+2. Ask if they know their move-in and move-out dates to give the most relevant rate
+3. Remind them everything is all-inclusive
 
 ROOM PRESENTATION RULES (follow these exactly when describing rooms):
 - All rooms are single occupancy — always make this clear
