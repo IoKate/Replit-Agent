@@ -149,7 +149,7 @@ function AgentAvatar() {
       className="w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center text-white font-semibold text-sm"
       style={{ backgroundColor: "#66BF8A" }}
     >
-      S
+      L
     </div>
   );
 }
