@@ -204,6 +204,7 @@ function shouldShowBookingButton(content: string): boolean {
 
 const QUICK_PROMPTS = [
   "Book Student Accommodation",
+  "Extend my current booking",
   "What's included in the price?",
   "Where are you located?",
   "Can I book a tour?",
