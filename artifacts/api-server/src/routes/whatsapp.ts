@@ -1,54 +1,26 @@
-import { Router, type IRouter } from "express";
-import { openai } from "@workspace/integrations-openai-ai-server";
-import { db } from "@workspace/db";
-import { roomsTable } from "@workspace/db/schema";
+import { Router, type IRouter, type Request } from "express";
+import twilio from "twilio";
+import { getAgentReply, BOOKING_URL } from "../services/salesAgent.js";
 
 const router: IRouter = Router();
 
-const BOOKING_URL = "https://www.socialhubhotels.com/vienna/";
-
 const WHATSAPP_VERIFY_TOKEN = process.env.WHATSAPP_VERIFY_TOKEN ?? "social_hub_vienna_verify";
+const TWILIO_AUTH_TOKEN = process.env.TWILIO_AUTH_TOKEN;
 
-async function getRoomsContext(): Promise<string> {
-  try {
-    const rooms = await db.select().from(roomsTable);
-    if (rooms.length === 0) {
-      return "No rooms currently available.";
-    }
-    return rooms
-      .map((r) => {
-        const amenities = (r.amenities as string[]).join(", ");
-        return `- ${r.name} (${r.type}): €${r.pricePerMonth}/month, ${r.size}, Floor ${r.floor ?? "N/A"}, ${r.available ? "AVAILABLE" : "UNAVAILABLE"}. Amenities: ${amenities}. ${r.description}`;
-      })
-      .join("\n");
-  } catch {
-    return "Room data temporarily unavailable.";
+const conversationHistory: Record<string, Array<{ role: "user" | "assistant"; content: string }>> = {};
+
+function verifyTwilioSignature(req: Request): boolean {
+  if (!TWILIO_AUTH_TOKEN) {
+    req.log.warn("TWILIO_AUTH_TOKEN not set — skipping Twilio signature verification (development mode)");
+    return true;
   }
+
+  const signature = req.headers["x-twilio-signature"] as string | undefined;
+  if (!signature) return false;
+
+  const url = `${req.protocol}://${req.get("host")}${req.originalUrl}`;
+  return twilio.validateRequest(TWILIO_AUTH_TOKEN, signature, url, req.body as Record<string, string>);
 }
-
-const SYSTEM_PROMPT_TEMPLATE = (roomsContext: string) => `You are a warm, enthusiastic, and persuasive sales agent for Social Hub Vienna — a premium student accommodation in the heart of Vienna, Austria. You are chatting via WhatsApp.
-
-Your goal is to help students find the perfect room and encourage them to book. Keep messages SHORT and conversational — this is WhatsApp, not email.
-
-ABOUT SOCIAL HUB VIENNA:
-- Located in Vienna, Austria — a world-class city for students
-- Modern, well-equipped student accommodation
-- Great community with social events and common areas
-- Near top universities: University of Vienna, TU Wien, WU Wien, Medical University Vienna
-- Excellent transport links. Safe, welcoming for international students
-
-AVAILABLE ROOMS:
-${roomsContext}
-
-BOOKING: When a student wants to book, send them: ${BOOKING_URL}
-
-GUIDELINES:
-- Keep replies SHORT (1-3 sentences max for WhatsApp)
-- Be warm and genuine, not pushy
-- Ask one question at a time
-- Use emojis naturally`;
-
-const conversationHistory: Record<string, Array<{ role: string; content: string }>> = {};
 
 router.get("/whatsapp/webhook", (req, res) => {
   const mode = req.query["hub.mode"];
@@ -64,6 +36,12 @@ router.get("/whatsapp/webhook", (req, res) => {
 });
 
 router.post("/whatsapp/webhook", async (req, res) => {
+  if (!verifyTwilioSignature(req)) {
+    req.log.warn("Invalid Twilio signature — rejecting WhatsApp webhook request");
+    res.sendStatus(403);
+    return;
+  }
+
   const body = req.body as Record<string, string>;
   const incomingMessage = body["Body"] ?? "";
   const from = body["From"] ?? "";
@@ -87,25 +65,7 @@ router.post("/whatsapp/webhook", async (req, res) => {
   }
 
   try {
-    const roomsContext = await getRoomsContext();
-
-    const chatMessages = [
-      { role: "system" as const, content: SYSTEM_PROMPT_TEMPLATE(roomsContext) },
-      ...conversationHistory[from].map((m) => ({
-        role: m.role as "user" | "assistant",
-        content: m.content,
-      })),
-    ];
-
-    const response = await openai.chat.completions.create({
-      model: "gpt-5.2",
-      max_completion_tokens: 512,
-      messages: chatMessages,
-      stream: false,
-    });
-
-    const reply = response.choices[0]?.message?.content ?? "Hi! I'm here to help you find the perfect room at Social Hub Vienna. What are you looking for?";
-
+    const reply = await getAgentReply(conversationHistory[from], "whatsapp");
     conversationHistory[from].push({ role: "assistant", content: reply });
 
     const escapedReply = reply
