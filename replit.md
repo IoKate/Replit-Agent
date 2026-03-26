@@ -34,11 +34,20 @@ A fully-featured AI-powered student accommodation sales website for Social Hub V
 - `POST /api/whatsapp/webhook` — Receives WhatsApp messages and replies via TwiML
 
 ## WhatsApp Setup
-To activate WhatsApp:
+
+The WhatsApp integration works in **webhook reply mode** — Twilio sends inbound messages to the
+server, and the server replies inline with TwiML. No outbound message initiation is implemented.
+
+Required env vars:
+- `TWILIO_AUTH_TOKEN` — used to verify Twilio webhook signatures (fails closed in production if absent)
+- `WHATSAPP_VERIFY_TOKEN` — token for the Meta/Twilio webhook verification handshake (default: `social_hub_vienna_verify`)
+
+To activate:
 1. Create a Twilio account and enable WhatsApp Sandbox or WhatsApp Business
-2. Set these env vars: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_WHATSAPP_NUMBER`
-3. Set `WHATSAPP_VERIFY_TOKEN` to your chosen verification token
-4. Point your Twilio WhatsApp webhook to: `https://your-domain.com/api/whatsapp/webhook`
+2. Set `TWILIO_AUTH_TOKEN` and optionally `WHATSAPP_VERIFY_TOKEN` in env vars
+3. Point the Twilio WhatsApp webhook to: `https://your-domain.com/api/whatsapp/webhook`
+
+Note: `TWILIO_ACCOUNT_SID` and `TWILIO_WHATSAPP_NUMBER` are not required for webhook reply mode.
 
 ## Structure
 
