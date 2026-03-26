@@ -6,6 +6,29 @@ import type { ChatMessage } from "@workspace/api-client-react";
 const BOOKING_URL = "https://www.socialhubhotels.com/vienna/";
 const TOUR_URL = "https://calendly.com/thesocialhub-vienna-student-tour";
 
+function renderMessageContent(content: string) {
+  const parts = content.split(/(https?:\/\/[^\s]+)/);
+  return parts.map((part, i) => {
+    if (/^https?:\/\//.test(part)) {
+      const isCalendly = part.includes("calendly.com");
+      const label = isCalendly ? "📅 Book a free tour" : part;
+      return (
+        <a
+          key={i}
+          href={part}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline font-medium break-all"
+          style={{ color: isCalendly ? "#66BF8A" : "inherit" }}
+        >
+          {label}
+        </a>
+      );
+    }
+    return <span key={i}>{part}</span>;
+  });
+}
+
 const WELCOME_MESSAGE: ChatMessage = {
   role: "assistant",
   content:
@@ -257,9 +280,11 @@ export default function Home() {
                   color: msg.role === "user" ? "#ffffff" : "#111111",
                 }}
               >
-                {msg.content || (isTyping && i === messages.length - 1 ? (
-                  <TypingDots color={msg.role === "user" ? "#ffffff" : "#66BF8A"} />
-                ) : null)}
+                {msg.content
+                  ? (msg.role === "assistant" ? renderMessageContent(msg.content) : msg.content)
+                  : (isTyping && i === messages.length - 1 ? (
+                    <TypingDots color={msg.role === "user" ? "#ffffff" : "#66BF8A"} />
+                  ) : null)}
               </div>
 
               {msg.role === "assistant" && msg.content && shouldShowBookingButton(msg.content) && (
@@ -356,7 +381,7 @@ export default function Home() {
           </button>
         </form>
         <p className="text-center text-xs mt-2" style={{ color: "#9ca3af" }}>
-          All-inclusive student stay · From €916/month ·{" "}
+          All-inclusive student stay · Vienna, Austria ·{" "}
           <a
             href={TOUR_URL}
             target="_blank"
