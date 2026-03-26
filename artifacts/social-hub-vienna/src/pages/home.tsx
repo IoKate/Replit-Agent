@@ -167,6 +167,10 @@ function TypingDots({ color = "#66BF8A" }: { color?: string }) {
   );
 }
 
+function shouldShowPromoGuide(content: string): boolean {
+  return /PR-SEM-[A-Z]+/.test(content);
+}
+
 function shouldShowBookingButton(content: string): boolean {
   const lower = content.toLowerCase();
   return (
@@ -306,6 +310,16 @@ export default function Home() {
                 >
                   Check availability at thesocialhub.co <ExternalLink className="w-3 h-3" />
                 </a>
+              )}
+
+              {msg.role === "assistant" && msg.content && shouldShowPromoGuide(msg.content) && (
+                <div className="mt-3">
+                  <img
+                    src={`${import.meta.env.BASE_URL}promo-guide.png`}
+                    alt="Steps to your Semester Stay"
+                    className="rounded-xl w-full max-w-xs shadow-md border border-gray-100"
+                  />
+                </div>
               )}
             </div>
           </div>
