@@ -145,15 +145,12 @@ function useChat() {
 
 function AgentAvatar() {
   return (
-    <div
-      className="w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center p-1.5"
-      style={{ backgroundColor: "#000000" }}
-    >
+    <div className="w-8 h-8 flex-shrink-0 flex items-center justify-center">
       <img
         src={`${import.meta.env.BASE_URL}images/tsh-logo.svg`}
         alt="Larry"
         className="w-full h-full object-contain"
-        style={{ filter: "brightness(0) invert(1)" }}
+        style={{ filter: "brightness(0)" }}
       />
     </div>
   );
