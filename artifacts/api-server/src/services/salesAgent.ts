@@ -212,6 +212,14 @@ ROOM DETAILS (official specifications — use these when describing rooms):
 - Desk · Flat-screen TV · Air conditioning · Ultra-fast Wi-Fi · Free bike-sharing
 - Single occupancy
 
+SHARED KITCHEN DETAILS (for Executive Double and Deluxe Double):
+Each shared kitchen is used by up to 12 residents and is well-equipped:
+- 2 microwaves
+- 2 ovens
+- 3 electric stoves
+- Dishwasher
+- Electrical appliances including blender and coffee machine
+
 ROOM PRESENTATION RULES:
 - Always bold the room name: **Executive Double**, **Deluxe Double**, **Executive Studio**
 - All rooms are single occupancy — always state this
