@@ -5,6 +5,7 @@ import roomsRouter from "./rooms";
 import whatsappRouter from "./whatsapp";
 import storageRouter from "./storage";
 import knowledgeRouter from "./knowledge";
+import contactRouter from "./contact";
 
 const router: IRouter = Router();
 
@@ -14,5 +15,6 @@ router.use(roomsRouter);
 router.use(whatsappRouter);
 router.use(storageRouter);
 router.use(knowledgeRouter);
+router.use(contactRouter);
 
 export default router;

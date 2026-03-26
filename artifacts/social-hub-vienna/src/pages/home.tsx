@@ -5,6 +5,7 @@ import type { ChatMessage } from "@workspace/api-client-react";
 
 const BOOKING_URL = "https://www.thesocialhub.co/book-student-room/?hotelId=VIE01";
 const TOUR_URL = "https://calendly.com/thesocialhub-vienna-student-tour";
+const API_BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 function renderInlineMarkdown(text: string, keyPrefix: string) {
   const parts = text.split(/(\*\*[^*]+\*\*)/g);
@@ -186,6 +187,10 @@ function shouldShowRoomOptions(content: string): boolean {
   return content.toLowerCase().includes("which room type interests you");
 }
 
+function shouldShowContactForm(content: string): boolean {
+  return content.toLowerCase().includes("fill in our contact form");
+}
+
 function shouldShowBookingButton(content: string): boolean {
   const lower = content.toLowerCase();
   return (
@@ -204,9 +209,100 @@ const QUICK_PROMPTS = [
   "Can I book a tour?",
 ];
 
+function ContactModal({ onClose }: { onClose: () => void }) {
+  const [form, setForm] = useState({ name: "", email: "", university: "", message: "" });
+  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setStatus("sending");
+    try {
+      const res = await fetch(`${API_BASE}/api/contact`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      });
+      if (res.ok) {
+        setStatus("sent");
+      } else {
+        setStatus("error");
+      }
+    } catch {
+      setStatus("error");
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(0,0,0,0.4)" }}>
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 relative">
+        <button onClick={onClose} className="absolute top-4 right-4 text-gray-400 hover:text-gray-700 text-xl font-bold leading-none">✕</button>
+
+        {status === "sent" ? (
+          <div className="text-center py-8">
+            <div className="text-4xl mb-3">✅</div>
+            <h2 className="text-xl font-bold mb-2" style={{ fontFamily: "Rubik, sans-serif" }}>We'll be in touch!</h2>
+            <p className="text-gray-500 text-sm">A member of our team will get back to you shortly.</p>
+            <button onClick={onClose} className="mt-6 px-6 py-2 rounded-full text-white text-sm font-semibold" style={{ background: "#66BF8A" }}>Close</button>
+          </div>
+        ) : (
+          <>
+            <h2 className="text-lg font-bold mb-1" style={{ fontFamily: "Rubik, sans-serif" }}>Contact a Representative</h2>
+            <p className="text-gray-500 text-sm mb-5">Fill in your details and our team will be in touch shortly.</p>
+            <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+              <input
+                required
+                placeholder="Your name"
+                value={form.name}
+                onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+                className="border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2"
+                style={{ fontFamily: "Rubik, sans-serif" }}
+              />
+              <input
+                required
+                type="email"
+                placeholder="Email address"
+                value={form.email}
+                onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
+                className="border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2"
+                style={{ fontFamily: "Rubik, sans-serif" }}
+              />
+              <input
+                placeholder="University (optional)"
+                value={form.university}
+                onChange={(e) => setForm((f) => ({ ...f, university: e.target.value }))}
+                className="border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2"
+                style={{ fontFamily: "Rubik, sans-serif" }}
+              />
+              <textarea
+                required
+                placeholder="What would you like help with?"
+                value={form.message}
+                onChange={(e) => setForm((f) => ({ ...f, message: e.target.value }))}
+                rows={3}
+                className="border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 resize-none"
+                style={{ fontFamily: "Rubik, sans-serif" }}
+              />
+              {status === "error" && <p className="text-red-500 text-xs">Something went wrong — please try again.</p>}
+              <button
+                type="submit"
+                disabled={status === "sending"}
+                className="mt-1 py-2.5 rounded-full text-white text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-60"
+                style={{ background: "#66BF8A", fontFamily: "Rubik, sans-serif" }}
+              >
+                {status === "sending" ? <Loader2 className="w-4 h-4 animate-spin" /> : "Send Message"}
+              </button>
+            </form>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function Home() {
   const { messages, isTyping, error, sendMessage, reset } = useChat();
   const [input, setInput] = useState("");
+  const [showContact, setShowContact] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -232,6 +328,7 @@ export default function Home() {
 
   return (
     <div className="flex flex-col h-screen bg-white">
+      {showContact && <ContactModal onClose={() => setShowContact(false)} />}
 
       {/* Header */}
       <header
@@ -389,6 +486,16 @@ export default function Home() {
                     className="rounded-xl w-full max-w-xs shadow-md border border-gray-100"
                   />
                 </div>
+              )}
+
+              {msg.role === "assistant" && msg.content && shouldShowContactForm(msg.content) && (
+                <button
+                  onClick={() => setShowContact(true)}
+                  className="mt-3 flex items-center gap-2 text-xs font-semibold px-4 py-2 rounded-full text-white"
+                  style={{ background: "#66BF8A", fontFamily: "Rubik, sans-serif" }}
+                >
+                  📋 Submit Contact Form
+                </button>
               )}
             </div>
           </div>
