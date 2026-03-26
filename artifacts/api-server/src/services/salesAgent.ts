@@ -4,14 +4,16 @@ import { roomsTable } from "@workspace/db/schema";
 
 export const BOOKING_URL = "https://www.socialhubhotels.com/vienna/";
 
-export const AI_MODEL = "gpt-5.2";
+const AI_MODEL = "gpt-5.2";
 
-export async function getRoomsContext(): Promise<string> {
+export type ChatMessage = { role: "user" | "assistant"; content: string };
+
+export type ChatChannel = "web" | "whatsapp";
+
+async function getRoomsContext(): Promise<string> {
   try {
     const rooms = await db.select().from(roomsTable);
-    if (rooms.length === 0) {
-      return "No rooms currently available.";
-    }
+    if (rooms.length === 0) return "No rooms currently available.";
     return rooms
       .map((r) => {
         const amenities = (r.amenities as string[]).join(", ");
@@ -23,8 +25,13 @@ export async function getRoomsContext(): Promise<string> {
   }
 }
 
-export function buildSystemPrompt(roomsContext: string, channel: "web" | "whatsapp"): string {
-  const base = `You are a warm, enthusiastic, and persuasive sales agent for Social Hub Vienna — a premium student accommodation in the heart of Vienna, Austria.
+function buildSystemPrompt(roomsContext: string, channel: ChatChannel): string {
+  const channelNote =
+    channel === "whatsapp"
+      ? "\n- Keep replies SHORT (1-3 sentences max — this is WhatsApp)\n- Ask one question at a time"
+      : "\n- Keep responses concise (2-4 sentences usually)\n- If unsure, say so and offer what you do know";
+
+  return `You are a warm, enthusiastic, and persuasive sales agent for Social Hub Vienna — a premium student accommodation in the heart of Vienna, Austria.
 
 Your goal is to help students find the perfect room and encourage them to book. You are friendly, knowledgeable, and genuinely excited about Social Hub Vienna.
 
@@ -41,73 +48,57 @@ ${roomsContext}
 
 BOOKING:
 When a student shows interest in booking or asks how to book, enthusiastically direct them to: ${BOOKING_URL}
-Say something like "Great news! You can secure your room right now at ${BOOKING_URL} — rooms fill up fast so I'd grab it while you can!"
+Say something like "Great news! You can secure your room right now at ${BOOKING_URL} — rooms fill up fast!"
 
 GUIDELINES:
 - Be warm, genuine, and conversational — not pushy
 - Ask questions to understand what the student needs (budget, move-in date, preferences, university)
 - Highlight benefits relevant to their situation
-- Address concerns honestly and positively
 - Use emojis sparingly but naturally
-- NEVER make up prices or room details not in the data above`;
-
-  if (channel === "whatsapp") {
-    return `${base}
-- Keep replies SHORT (1-3 sentences max — this is WhatsApp)
-- Ask one question at a time`;
-  }
-
-  return `${base}
-- Keep responses concise (2-4 sentences usually)
-- If asked about something you don't know, say so honestly and offer to help with what you do know`;
+- NEVER make up prices or room details not in the data above${channelNote}`;
 }
 
-export type ChatMessage = { role: "user" | "assistant"; content: string };
-
-export async function getAgentReply(
+export async function runChatPipeline(
   messages: ChatMessage[],
-  channel: "web" | "whatsapp"
-): Promise<string> {
+  channel: ChatChannel,
+  options: { stream: true; onChunk: (content: string) => void }
+): Promise<void>;
+export async function runChatPipeline(
+  messages: ChatMessage[],
+  channel: ChatChannel,
+  options: { stream: false }
+): Promise<string>;
+export async function runChatPipeline(
+  messages: ChatMessage[],
+  channel: ChatChannel,
+  options: { stream: boolean; onChunk?: (content: string) => void }
+): Promise<void | string> {
   const roomsContext = await getRoomsContext();
   const systemPrompt = buildSystemPrompt(roomsContext, channel);
+  const chatMessages = [{ role: "system" as const, content: systemPrompt }, ...messages];
+
+  if (options.stream) {
+    const stream = await openai.chat.completions.create({
+      model: AI_MODEL,
+      max_completion_tokens: 8192,
+      messages: chatMessages,
+      stream: true,
+    });
+    for await (const chunk of stream) {
+      const content = chunk.choices[0]?.delta?.content;
+      if (content) options.onChunk!(content);
+    }
+    return;
+  }
 
   const response = await openai.chat.completions.create({
     model: AI_MODEL,
-    max_completion_tokens: channel === "whatsapp" ? 512 : 8192,
-    messages: [
-      { role: "system", content: systemPrompt },
-      ...messages,
-    ],
+    max_completion_tokens: 512,
+    messages: chatMessages,
     stream: false,
   });
-
   return (
     response.choices[0]?.message?.content ??
     "Hi! I'm here to help you find the perfect room at Social Hub Vienna. What are you looking for?"
   );
-}
-
-export async function streamAgentReply(
-  messages: ChatMessage[],
-  onChunk: (content: string) => void
-): Promise<void> {
-  const roomsContext = await getRoomsContext();
-  const systemPrompt = buildSystemPrompt(roomsContext, "web");
-
-  const stream = await openai.chat.completions.create({
-    model: AI_MODEL,
-    max_completion_tokens: 8192,
-    messages: [
-      { role: "system", content: systemPrompt },
-      ...messages,
-    ],
-    stream: true,
-  });
-
-  for await (const chunk of stream) {
-    const content = chunk.choices[0]?.delta?.content;
-    if (content) {
-      onChunk(content);
-    }
-  }
 }

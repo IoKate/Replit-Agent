@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { SendChatMessageBody } from "@workspace/api-zod";
-import { streamAgentReply } from "../services/salesAgent.js";
+import { runChatPipeline } from "../services/salesAgent.js";
 
 const router: IRouter = Router();
 
@@ -11,20 +11,22 @@ router.post("/chat", async (req, res) => {
     return;
   }
 
-  const { messages } = parsed.data;
+  const messages = parsed.data.messages.map((m) => ({
+    role: m.role as "user" | "assistant",
+    content: m.content,
+  }));
 
   res.setHeader("Content-Type", "text/event-stream");
   res.setHeader("Cache-Control", "no-cache");
   res.setHeader("Connection", "keep-alive");
 
   try {
-    await streamAgentReply(
-      messages.map((m) => ({ role: m.role as "user" | "assistant", content: m.content })),
-      (content) => {
+    await runChatPipeline(messages, "web", {
+      stream: true,
+      onChunk: (content) => {
         res.write(`data: ${JSON.stringify({ content })}\n\n`);
-      }
-    );
-
+      },
+    });
     res.write(`data: ${JSON.stringify({ done: true })}\n\n`);
     res.end();
   } catch (err) {

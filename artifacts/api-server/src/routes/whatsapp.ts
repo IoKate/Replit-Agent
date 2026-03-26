@@ -1,6 +1,6 @@
 import { Router, type IRouter, type Request } from "express";
 import twilio from "twilio";
-import { getAgentReply, BOOKING_URL } from "../services/salesAgent.js";
+import { runChatPipeline, BOOKING_URL } from "../services/salesAgent.js";
 
 const router: IRouter = Router();
 
@@ -12,16 +12,14 @@ const conversationHistory: Record<string, Array<{ role: "user" | "assistant"; co
 function verifyTwilioSignature(req: Request): boolean {
   if (!TWILIO_AUTH_TOKEN) {
     if (process.env.NODE_ENV === "production") {
-      req.log.error("TWILIO_AUTH_TOKEN is not set in production — rejecting WhatsApp webhook request");
+      req.log.error("TWILIO_AUTH_TOKEN not set in production — rejecting request");
       return false;
     }
     req.log.warn("TWILIO_AUTH_TOKEN not set — skipping signature verification in development");
     return true;
   }
-
   const signature = req.headers["x-twilio-signature"] as string | undefined;
   if (!signature) return false;
-
   const url = `${req.protocol}://${req.get("host")}${req.originalUrl}`;
   return twilio.validateRequest(TWILIO_AUTH_TOKEN, signature, url, req.body as Record<string, string>);
 }
@@ -30,7 +28,6 @@ router.get("/whatsapp/webhook", (req, res) => {
   const mode = req.query["hub.mode"];
   const token = req.query["hub.verify_token"];
   const challenge = req.query["hub.challenge"];
-
   if (mode === "subscribe" && token === WHATSAPP_VERIFY_TOKEN) {
     req.log.info("WhatsApp webhook verified");
     res.status(200).send(challenge);
@@ -41,7 +38,7 @@ router.get("/whatsapp/webhook", (req, res) => {
 
 router.post("/whatsapp/webhook", async (req, res) => {
   if (!verifyTwilioSignature(req)) {
-    req.log.warn("Invalid Twilio signature — rejecting WhatsApp webhook request");
+    req.log.warn("Invalid Twilio signature — rejecting request");
     res.sendStatus(403);
     return;
   }
@@ -57,10 +54,7 @@ router.post("/whatsapp/webhook", async (req, res) => {
     return;
   }
 
-  if (!conversationHistory[from]) {
-    conversationHistory[from] = [];
-  }
-
+  if (!conversationHistory[from]) conversationHistory[from] = [];
   conversationHistory[from].push({ role: "user", content: incomingMessage });
 
   const MAX_HISTORY = 10;
@@ -69,22 +63,18 @@ router.post("/whatsapp/webhook", async (req, res) => {
   }
 
   try {
-    const reply = await getAgentReply(conversationHistory[from], "whatsapp");
+    const reply = await runChatPipeline(conversationHistory[from], "whatsapp", { stream: false });
     conversationHistory[from].push({ role: "assistant", content: reply });
 
-    const escapedReply = reply
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;");
-
-    const twiml = `<?xml version="1.0" encoding="UTF-8"?><Response><Message>${escapedReply}</Message></Response>`;
+    const escaped = reply.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     res.setHeader("Content-Type", "text/xml");
-    res.status(200).send(twiml);
+    res.status(200).send(`<?xml version="1.0" encoding="UTF-8"?><Response><Message>${escaped}</Message></Response>`);
   } catch (err) {
     req.log.error({ err }, "WhatsApp AI reply error");
-    const fallback = `<?xml version="1.0" encoding="UTF-8"?><Response><Message>Hi! I'm your Social Hub Vienna assistant. I'm having a quick issue but will be right back! Meanwhile, visit ${BOOKING_URL} to explore our rooms.</Message></Response>`;
+    const fallback = `Hi! I'm your Social Hub Vienna assistant. Having a quick issue — visit ${BOOKING_URL} to explore our rooms.`;
+    const escaped = fallback.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     res.setHeader("Content-Type", "text/xml");
-    res.status(200).send(fallback);
+    res.status(200).send(`<?xml version="1.0" encoding="UTF-8"?><Response><Message>${escaped}</Message></Response>`);
   }
 });
 
