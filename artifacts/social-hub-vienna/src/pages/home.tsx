@@ -1,15 +1,15 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { Send, Loader2, ExternalLink, RotateCcw } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import type { ChatMessage } from "@workspace/api-client-react";
 
 const BOOKING_URL = "https://www.socialhubhotels.com/vienna/";
+const TOUR_URL = "https://calendly.com/thesocialhub-vienna-student-tour";
 
 const WELCOME_MESSAGE: ChatMessage = {
   role: "assistant",
   content:
-    "Hi! I'm Sarah, your Social Hub Vienna assistant 👋 I can tell you about our rooms, prices, availability, and help you find the perfect place to live while studying in Vienna. What would you like to know?",
+    "Hi! I'm Sarah, your Social Hub Vienna assistant 👋 I can tell you about our all-inclusive rooms, prices, availability, and help you find the perfect place to live while studying in Vienna. What would you like to know?",
 };
 
 function useChat() {
@@ -112,13 +112,26 @@ function useChat() {
 
 function AgentAvatar() {
   return (
-    <div className="w-8 h-8 rounded-full bg-primary flex-shrink-0 flex items-center justify-center">
-      <img
-        src={`${import.meta.env.BASE_URL}images/agent-avatar.svg`}
-        alt="Sarah"
-        className="w-full h-full rounded-full"
-      />
+    <div
+      className="w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center text-white font-semibold text-sm"
+      style={{ backgroundColor: "#66BF8A" }}
+    >
+      S
     </div>
+  );
+}
+
+function TypingDots({ color = "#66BF8A" }: { color?: string }) {
+  return (
+    <span className="flex gap-1 items-center py-0.5">
+      {[0, 150, 300].map((delay) => (
+        <span
+          key={delay}
+          className="w-2 h-2 rounded-full animate-bounce"
+          style={{ backgroundColor: color, animationDelay: `${delay}ms` }}
+        />
+      ))}
+    </span>
   );
 }
 
@@ -128,15 +141,22 @@ function shouldShowBookingButton(content: string): boolean {
     lower.includes("book") ||
     lower.includes("reserve") ||
     lower.includes("socialhubhotels.com") ||
-    lower.includes("secure your room")
+    lower.includes("secure your room") ||
+    lower.includes("check availability")
   );
 }
+
+const QUICK_PROMPTS = [
+  "What rooms are available?",
+  "What's included in the price?",
+  "Where are you located?",
+  "Can I book a tour?",
+];
 
 export default function Home() {
   const { messages, isTyping, error, sendMessage, reset } = useChat();
   const [input, setInput] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -157,52 +177,65 @@ export default function Home() {
     }
   };
 
-  const QUICK_PROMPTS = [
-    "What rooms are available?",
-    "How much does a studio cost?",
-    "Where are you located?",
-    "What's included in the price?",
-  ];
-
   const showQuickPrompts = messages.length === 1;
 
   return (
-    <div className="flex flex-col h-screen bg-background">
+    <div className="flex flex-col h-screen bg-white">
+
       {/* Header */}
-      <header className="flex-shrink-0 border-b border-border bg-card px-4 py-3 flex items-center justify-between">
+      <header
+        className="flex-shrink-0 px-4 py-3 flex items-center justify-between border-b"
+        style={{ borderColor: "#e8e8e8", backgroundColor: "#ffffff" }}
+      >
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-primary flex items-center justify-center p-1.5">
+          {/* Real Social Hub logo mark */}
+          <div
+            className="w-9 h-9 rounded-lg flex items-center justify-center p-1.5 flex-shrink-0"
+            style={{ backgroundColor: "#66BF8A" }}
+          >
             <img
-              src={`${import.meta.env.BASE_URL}images/logo-mark.svg`}
-              alt="Social Hub Vienna"
-              className="w-full h-full object-contain invert brightness-0"
+              src={`${import.meta.env.BASE_URL}images/tsh-logo.svg`}
+              alt="The Social Hub Vienna"
+              className="w-full h-full object-contain"
+              style={{ filter: "brightness(0) invert(1)" }}
             />
           </div>
           <div>
-            <h1 className="font-bold text-sm leading-tight">Social Hub Vienna</h1>
-            <p className="text-xs text-muted-foreground flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-green-500 inline-block"></span>
-              Sarah — AI Sales Assistant
+            <h1 className="font-semibold text-sm leading-tight" style={{ color: "#000000" }}>
+              The Social Hub Vienna
+            </h1>
+            <p className="text-xs flex items-center gap-1.5" style={{ color: "#6b7280" }}>
+              <span
+                className="w-1.5 h-1.5 rounded-full inline-block"
+                style={{ backgroundColor: "#66BF8A" }}
+              />
+              Sarah · Student Accommodation Assistant
             </p>
           </div>
         </div>
+
         <div className="flex items-center gap-2">
-          <Button
-            variant="ghost"
-            size="icon"
+          <button
             onClick={reset}
             title="Start new conversation"
-            className="text-muted-foreground hover:text-foreground"
+            className="p-2 rounded-lg transition-colors hover:bg-gray-100"
+            style={{ color: "#6b7280" }}
           >
             <RotateCcw className="w-4 h-4" />
-          </Button>
-          <Button
-            size="sm"
-            onClick={() => window.open(BOOKING_URL, "_blank")}
-            className="gap-1.5"
+          </button>
+          <a
+            href={BOOKING_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-1.5 px-4 py-2 rounded text-sm font-semibold transition-opacity hover:opacity-90"
+            style={{
+              backgroundColor: "#FFEB66",
+              color: "#000000",
+              borderRadius: "4px",
+            }}
           >
             Book Now <ExternalLink className="w-3.5 h-3.5" />
-          </Button>
+          </a>
         </div>
       </header>
 
@@ -217,53 +250,60 @@ export default function Home() {
 
             <div className={`max-w-[75%] ${msg.role === "user" ? "order-first" : ""}`}>
               <div
-                className={`px-4 py-3 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap ${
-                  msg.role === "user"
-                    ? "bg-primary text-primary-foreground rounded-br-sm"
-                    : "bg-muted text-foreground rounded-bl-sm"
-                }`}
+                className="px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap"
+                style={{
+                  borderRadius: msg.role === "user" ? "18px 18px 4px 18px" : "18px 18px 18px 4px",
+                  backgroundColor: msg.role === "user" ? "#66BF8A" : "#f3f4f6",
+                  color: msg.role === "user" ? "#ffffff" : "#111111",
+                }}
               >
                 {msg.content || (isTyping && i === messages.length - 1 ? (
-                  <span className="flex gap-1 items-center py-0.5">
-                    <span className="w-2 h-2 bg-current rounded-full animate-bounce" style={{ animationDelay: "0ms" }} />
-                    <span className="w-2 h-2 bg-current rounded-full animate-bounce" style={{ animationDelay: "150ms" }} />
-                    <span className="w-2 h-2 bg-current rounded-full animate-bounce" style={{ animationDelay: "300ms" }} />
-                  </span>
+                  <TypingDots color={msg.role === "user" ? "#ffffff" : "#66BF8A"} />
                 ) : null)}
               </div>
 
               {msg.role === "assistant" && msg.content && shouldShowBookingButton(msg.content) && (
-                <button
-                  onClick={() => window.open(BOOKING_URL, "_blank")}
-                  className="mt-2 text-xs font-semibold text-primary hover:underline flex items-center gap-1"
+                <a
+                  href={BOOKING_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 text-xs font-semibold flex items-center gap-1 hover:underline"
+                  style={{ color: "#66BF8A" }}
                 >
-                  Book at socialhubhotels.com <ExternalLink className="w-3 h-3" />
-                </button>
+                  Check availability at thesocialhub.co <ExternalLink className="w-3 h-3" />
+                </a>
               )}
             </div>
           </div>
         ))}
 
+        {/* Standalone typing indicator (between messages) */}
         {isTyping && messages[messages.length - 1]?.role !== "assistant" && (
           <div className="flex gap-3 justify-start">
             <AgentAvatar />
-            <div className="bg-muted px-4 py-3 rounded-2xl rounded-bl-sm">
-              <span className="flex gap-1 items-center py-0.5">
-                <span className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: "0ms" }} />
-                <span className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: "150ms" }} />
-                <span className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: "300ms" }} />
-              </span>
+            <div
+              className="px-4 py-3"
+              style={{ backgroundColor: "#f3f4f6", borderRadius: "18px 18px 18px 4px" }}
+            >
+              <TypingDots color="#66BF8A" />
             </div>
           </div>
         )}
 
+        {/* Quick prompts */}
         {showQuickPrompts && (
           <div className="flex flex-wrap gap-2 mt-2">
             {QUICK_PROMPTS.map((p) => (
               <button
                 key={p}
                 onClick={() => sendMessage(p)}
-                className="text-sm px-3 py-1.5 rounded-full border border-border hover:border-primary hover:text-primary transition-colors bg-background"
+                className="text-sm px-3 py-1.5 border transition-all hover:opacity-80 font-medium"
+                style={{
+                  borderRadius: "4px",
+                  borderColor: "#FFEB66",
+                  backgroundColor: "#FFFBDD",
+                  color: "#000000",
+                }}
               >
                 {p}
               </button>
@@ -272,7 +312,10 @@ export default function Home() {
         )}
 
         {error && (
-          <div className="text-center text-sm text-destructive bg-destructive/10 rounded-xl px-4 py-3">
+          <div
+            className="text-center text-sm px-4 py-3 rounded"
+            style={{ backgroundColor: "#fef2f2", color: "#dc2626" }}
+          >
             {error}
           </div>
         )}
@@ -280,33 +323,49 @@ export default function Home() {
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Input */}
-      <div className="flex-shrink-0 border-t border-border bg-card px-4 py-3">
+      {/* Input bar */}
+      <div
+        className="flex-shrink-0 border-t px-4 py-3"
+        style={{ borderColor: "#e8e8e8", backgroundColor: "#ffffff" }}
+      >
         <form onSubmit={handleSubmit} className="flex gap-2 items-end max-w-3xl mx-auto">
           <Textarea
-            ref={textareaRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Ask about rooms, prices, availability…"
+            placeholder="Ask about rooms, prices, what's included…"
             rows={1}
-            className="flex-1 resize-none min-h-[44px] max-h-32 py-3"
+            className="flex-1 resize-none min-h-[44px] max-h-32 py-3 focus-visible:ring-0 focus-visible:border-[#66BF8A]"
+            style={{ borderRadius: "6px", borderColor: "#e8e8e8" }}
           />
-          <Button
+          <button
             type="submit"
-            size="icon"
-            className="h-11 w-11 flex-shrink-0"
             disabled={!input.trim() || isTyping}
+            className="h-11 w-11 flex-shrink-0 flex items-center justify-center transition-opacity disabled:opacity-40"
+            style={{
+              backgroundColor: "#66BF8A",
+              borderRadius: "6px",
+              color: "#ffffff",
+            }}
           >
             {isTyping ? (
               <Loader2 className="w-4 h-4 animate-spin" />
             ) : (
               <Send className="w-4 h-4" />
             )}
-          </Button>
+          </button>
         </form>
-        <p className="text-center text-xs text-muted-foreground mt-2">
-          AI assistant · Rooms from €420/month · Vienna, Austria
+        <p className="text-center text-xs mt-2" style={{ color: "#9ca3af" }}>
+          All-inclusive student stay · From €916/month ·{" "}
+          <a
+            href={TOUR_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hover:underline"
+            style={{ color: "#66BF8A" }}
+          >
+            Book a free tour
+          </a>
         </p>
       </div>
     </div>
