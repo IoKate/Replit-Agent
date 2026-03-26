@@ -180,6 +180,12 @@ function shouldShowDurationOptions(content: string): boolean {
   return content.toLowerCase().includes("how long are you planning to stay");
 }
 
+const ROOM_OPTIONS = ["Executive Double", "Deluxe Double", "Executive Studio"];
+
+function shouldShowRoomOptions(content: string): boolean {
+  return content.toLowerCase().includes("which room type interests you");
+}
+
 function shouldShowBookingButton(content: string): boolean {
   const lower = content.toLowerCase();
   return (
@@ -328,6 +334,33 @@ export default function Home() {
                       key={opt}
                       onClick={() => sendMessage(opt)}
                       className="text-xs font-semibold px-3 py-1.5 rounded-full border-2 transition-colors hover:text-white"
+                      style={{
+                        borderColor: "#66BF8A",
+                        color: "#66BF8A",
+                        background: "white",
+                      }}
+                      onMouseEnter={(e) => {
+                        (e.currentTarget as HTMLButtonElement).style.background = "#66BF8A";
+                        (e.currentTarget as HTMLButtonElement).style.color = "white";
+                      }}
+                      onMouseLeave={(e) => {
+                        (e.currentTarget as HTMLButtonElement).style.background = "white";
+                        (e.currentTarget as HTMLButtonElement).style.color = "#66BF8A";
+                      }}
+                    >
+                      {opt}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {msg.role === "assistant" && msg.content && shouldShowRoomOptions(msg.content) && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {ROOM_OPTIONS.map((opt) => (
+                    <button
+                      key={opt}
+                      onClick={() => sendMessage(opt)}
+                      className="text-xs font-semibold px-3 py-1.5 rounded-full border-2 transition-colors"
                       style={{
                         borderColor: "#66BF8A",
                         color: "#66BF8A",
