@@ -382,21 +382,44 @@ export default function Home() {
     window.speechSynthesis?.cancel();
     const clean = stripForSpeech(text);
     if (!clean) return;
-    const utter = new SpeechSynthesisUtterance(clean);
-    utter.lang = "en-US";
-    utter.rate = 1.05;
-    utter.pitch = 1;
-    const voices = window.speechSynthesis.getVoices();
-    const preferred = voices.find(v => v.lang.startsWith("en") && v.name.toLowerCase().includes("male"))
-      || voices.find(v => v.lang.startsWith("en"));
-    if (preferred) utter.voice = preferred;
-    utter.onend = () => {
-      if (isVoiceModeRef.current) {
-        setTimeout(() => startVoiceListening(true), 400);
-      }
+
+    const doSpeak = (voices: SpeechSynthesisVoice[]) => {
+      const utter = new SpeechSynthesisUtterance(clean);
+      utter.lang = "en-GB";
+      utter.rate = 0.97;
+      utter.pitch = 1.1;
+      utter.volume = 1;
+
+      const priority = [
+        voices.find(v => v.name === "Google UK English Female"),
+        voices.find(v => v.name === "Google US English"),
+        voices.find(v => v.name.includes("Samantha")),
+        voices.find(v => v.name.includes("Karen")),
+        voices.find(v => v.name.includes("Moira")),
+        voices.find(v => v.name.toLowerCase().includes("female") && v.lang.startsWith("en")),
+        voices.find(v => v.lang.startsWith("en-GB")),
+        voices.find(v => v.lang.startsWith("en")),
+      ].find(Boolean);
+
+      if (priority) utter.voice = priority;
+
+      utter.onend = () => {
+        if (isVoiceModeRef.current) {
+          setTimeout(() => startVoiceListening(true), 400);
+        }
+      };
+      setVoicePhase("speaking");
+      window.speechSynthesis.speak(utter);
     };
-    setVoicePhase("speaking");
-    window.speechSynthesis.speak(utter);
+
+    const voices = window.speechSynthesis.getVoices();
+    if (voices.length > 0) {
+      doSpeak(voices);
+    } else {
+      window.speechSynthesis.onvoiceschanged = () => {
+        doSpeak(window.speechSynthesis.getVoices());
+      };
+    }
   }, [startVoiceListening]);
 
   useEffect(() => {
