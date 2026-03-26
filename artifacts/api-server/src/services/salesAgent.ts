@@ -3,7 +3,7 @@ import { db } from "@workspace/db";
 import { roomsTable, knowledgeDocuments } from "@workspace/db/schema";
 import { eq } from "drizzle-orm";
 
-export const BOOKING_URL = "https://www.socialhubhotels.com/vienna/";
+export const BOOKING_URL = "https://www.thesocialhub.co/book-student-room/?hotelId=VIE01";
 
 const AI_MODEL = "gpt-5.2";
 

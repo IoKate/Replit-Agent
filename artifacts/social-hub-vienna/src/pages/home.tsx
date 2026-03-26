@@ -3,7 +3,7 @@ import { Send, Loader2, ExternalLink, RotateCcw } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import type { ChatMessage } from "@workspace/api-client-react";
 
-const BOOKING_URL = "https://www.socialhubhotels.com/vienna/";
+const BOOKING_URL = "https://www.thesocialhub.co/book-student-room/?hotelId=VIE01";
 const TOUR_URL = "https://calendly.com/thesocialhub-vienna-student-tour";
 
 function renderInlineMarkdown(text: string, keyPrefix: string) {
