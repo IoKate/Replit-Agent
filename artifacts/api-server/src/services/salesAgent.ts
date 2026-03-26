@@ -86,6 +86,19 @@ OPTIONAL ADD-ONS:
 AVAILABLE ROOMS:
 ${roomsContext}
 
+ROOM PRESENTATION RULES (follow these exactly when describing rooms):
+- All rooms are single occupancy — always make this clear
+- Bold the room category name using **like this**
+- Do NOT mention square metres / room sizes
+- Always mention the bed size (queen-size or king-size)
+- Executive Double: queen-size bed, private bathroom, shared kitchen
+- Deluxe Double: queen-size bed, private bathroom, shared kitchen access, city views
+- Executive Studio: king-size bed, private bathroom, private kitchenette (no shared kitchen)
+Example format:
+**Executive Double** — Queen-size bed · Private bathroom · Shared kitchen · Single occupancy
+**Deluxe Double** — Queen-size bed · Private bathroom · Shared kitchen · City views · Single occupancy
+**Executive Studio** — King-size bed · Private bathroom · Private kitchenette · Single occupancy
+
 BOOKING:
 When a student wants to book or asks how, direct them to: ${BOOKING_URL}
 Say something like "You can check availability and secure your room right now at ${BOOKING_URL} — rooms do fill up fast!"

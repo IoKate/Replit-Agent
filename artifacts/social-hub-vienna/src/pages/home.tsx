@@ -6,26 +6,35 @@ import type { ChatMessage } from "@workspace/api-client-react";
 const BOOKING_URL = "https://www.socialhubhotels.com/vienna/";
 const TOUR_URL = "https://calendly.com/thesocialhub-vienna-student-tour";
 
-function renderMessageContent(content: string) {
-  const parts = content.split(/(https?:\/\/[^\s]+)/);
+function renderInlineMarkdown(text: string, keyPrefix: string) {
+  const parts = text.split(/(\*\*[^*]+\*\*)/g);
   return parts.map((part, i) => {
-    if (/^https?:\/\//.test(part)) {
-      const isCalendly = part.includes("calendly.com");
-      const label = isCalendly ? "📅 Book a free tour" : part;
+    if (part.startsWith("**") && part.endsWith("**")) {
+      return <strong key={`${keyPrefix}-b${i}`}>{part.slice(2, -2)}</strong>;
+    }
+    return <span key={`${keyPrefix}-t${i}`}>{part}</span>;
+  });
+}
+
+function renderMessageContent(content: string) {
+  const segments = content.split(/(https?:\/\/[^\s]+)/);
+  return segments.map((seg, i) => {
+    if (/^https?:\/\//.test(seg)) {
+      const isCalendly = seg.includes("calendly.com");
       return (
         <a
           key={i}
-          href={part}
+          href={seg}
           target="_blank"
           rel="noopener noreferrer"
           className="underline font-medium break-all"
-          style={{ color: isCalendly ? "#66BF8A" : "inherit" }}
+          style={{ color: "#66BF8A" }}
         >
-          {label}
+          {isCalendly ? "📅 Book a free tour" : seg}
         </a>
       );
     }
-    return <span key={i}>{part}</span>;
+    return <span key={i}>{renderInlineMarkdown(seg, String(i))}</span>;
   });
 }
 
