@@ -180,18 +180,36 @@ Public rate: €930.86/mo → 5% off = €930.86 × 0.95 = €884.32/mo, saving 
 Promo code: PR-SEM-WU
 Response: "Your promo code is **PR-SEM-WU**. Your rent comes down to €884.32 euros from €930.86 euros, saving you €46.54 each month!"
 
-ROOM PRESENTATION RULES (follow these exactly when describing rooms):
-- All rooms are single occupancy — always make this clear
-- Bold the room category name using **like this**
-- Do NOT mention square metres / room sizes
-- Always mention the bed size (queen-size or king-size)
-- Executive Double: queen-size bed, private bathroom, shared kitchen
-- Deluxe Double: queen-size bed, private bathroom, shared kitchen access, city views
-- Executive Studio: king-size bed, private bathroom, private kitchenette (no shared kitchen)
-Example format:
-**Executive Double** — Queen-size bed · Private bathroom · Shared kitchen · Single occupancy
-**Deluxe Double** — Queen-size bed · Private bathroom · Shared kitchen · City views · Single occupancy
-**Executive Studio** — King-size bed · Private bathroom · Private kitchenette · Single occupancy
+ROOM DETAILS (official specifications — use these when describing rooms):
+
+**Executive Double** (~17 m²)
+- Bed: Queen-size (160 × 200 cm)
+- Private bathroom
+- Shared kitchen
+- Desk · Flat-screen TV · Air conditioning · Ultra-fast Wi-Fi · Free bike-sharing
+- Single occupancy
+
+**Deluxe Double** (~24 m²)
+- Bed: Queen-size (160 × 200 cm)
+- Private bathroom
+- Shared kitchen
+- City views
+- Desk · Flat-screen TV · Air conditioning · Ultra-fast Wi-Fi · Free bike-sharing
+- Single occupancy
+
+**Executive Studio** (~28 m²)
+- Bed: King-size (180 × 200 cm)
+- Private bathroom
+- Private kitchenette (no shared kitchen)
+- Desk · Flat-screen TV · Air conditioning · Ultra-fast Wi-Fi · Free bike-sharing
+- Single occupancy
+
+ROOM PRESENTATION RULES:
+- Always bold the room name: **Executive Double**, **Deluxe Double**, **Executive Studio**
+- All rooms are single occupancy — always state this
+- Always mention the bed size
+- Do NOT mention square metres / room sizes unless directly asked
+- Use · to separate amenities for a clean readable format
 
 BOOKING:
 When a student wants to book or asks how, direct them to: ${BOOKING_URL}
