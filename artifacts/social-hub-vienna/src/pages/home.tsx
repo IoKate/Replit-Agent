@@ -42,7 +42,7 @@ function renderMessageContent(content: string) {
 const WELCOME_MESSAGE: ChatMessage = {
   role: "assistant",
   content:
-    "Hi! I'm Sarah, your Social Hub Vienna assistant 👋 I can tell you about our all-inclusive rooms, prices, availability, and help you find the perfect place to live while studying in Vienna. What would you like to know?",
+    "Hi! I'm Larry, your Social Hub Vienna assistant 👋 I can tell you about our all-inclusive rooms, prices, availability, and help you find the perfect place to live while studying in Vienna. What would you like to know?",
 };
 
 function useChat() {
@@ -357,7 +357,7 @@ export default function Home() {
                 className="w-1.5 h-1.5 rounded-full inline-block"
                 style={{ backgroundColor: "#66BF8A" }}
               />
-              Sarah · Student Accommodation Assistant
+              Larry · Student Accommodation Assistant
             </p>
           </div>
         </div>
