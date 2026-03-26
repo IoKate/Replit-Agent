@@ -171,6 +171,15 @@ function shouldShowPromoGuide(content: string): boolean {
   return /PR-SEM-[A-Z]+/.test(content);
 }
 
+const DURATION_OPTIONS = [
+  "4 months", "5 months", "6 months", "7 months",
+  "8 months", "9 months", "10 months", "11 months", "12 months",
+];
+
+function shouldShowDurationOptions(content: string): boolean {
+  return content.toLowerCase().includes("how long are you planning to stay");
+}
+
 function shouldShowBookingButton(content: string): boolean {
   const lower = content.toLowerCase();
   return (
@@ -310,6 +319,33 @@ export default function Home() {
                 >
                   Check availability at thesocialhub.co <ExternalLink className="w-3 h-3" />
                 </a>
+              )}
+
+              {msg.role === "assistant" && msg.content && shouldShowDurationOptions(msg.content) && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {DURATION_OPTIONS.map((opt) => (
+                    <button
+                      key={opt}
+                      onClick={() => sendMessage(opt)}
+                      className="text-xs font-semibold px-3 py-1.5 rounded-full border-2 transition-colors hover:text-white"
+                      style={{
+                        borderColor: "#66BF8A",
+                        color: "#66BF8A",
+                        background: "white",
+                      }}
+                      onMouseEnter={(e) => {
+                        (e.currentTarget as HTMLButtonElement).style.background = "#66BF8A";
+                        (e.currentTarget as HTMLButtonElement).style.color = "white";
+                      }}
+                      onMouseLeave={(e) => {
+                        (e.currentTarget as HTMLButtonElement).style.background = "white";
+                        (e.currentTarget as HTMLButtonElement).style.color = "#66BF8A";
+                      }}
+                    >
+                      {opt}
+                    </button>
+                  ))}
+                </div>
               )}
 
               {msg.role === "assistant" && msg.content && shouldShowPromoGuide(msg.content) && (
