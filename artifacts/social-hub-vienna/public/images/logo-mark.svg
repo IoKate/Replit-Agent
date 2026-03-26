@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">
+  <rect width="40" height="40" rx="8" fill="currentColor"/>
+  <path d="M20 8L32 15V25C32 31 26 36 20 38C14 36 8 31 8 25V15L20 8Z" fill="white" fill-opacity="0.9"/>
+  <text x="20" y="27" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="13" fill="currentColor">SH</text>
+</svg>

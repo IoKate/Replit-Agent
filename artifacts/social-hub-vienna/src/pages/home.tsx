@@ -30,12 +30,9 @@ export default function Home() {
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center p-1.5">
               <img 
-                src={`${import.meta.env.BASE_URL}images/logo-mark.png`} 
+                src={`${import.meta.env.BASE_URL}images/logo-mark.svg`} 
                 alt="Social Hub Logo" 
                 className="w-full h-full object-contain invert brightness-0"
-                onError={(e) => {
-                   (e.target as HTMLImageElement).style.display = 'none';
-                }}
               />
             </div>
             <span className="font-display font-bold text-xl tracking-tight hidden sm:block">Social Hub <span className="text-muted-foreground font-normal">Vienna</span></span>
@@ -53,13 +50,7 @@ export default function Home() {
 
       {/* Hero Section */}
       <section className="relative pt-32 pb-20 lg:pt-48 lg:pb-32 px-4 sm:px-6 lg:px-8">
-        {/* Background elements */}
         <div className="absolute inset-0 -z-10 overflow-hidden">
-          <img 
-            src={`${import.meta.env.BASE_URL}images/abstract-pattern.png`} 
-            alt="Background Pattern" 
-            className="w-full h-full object-cover opacity-[0.03]"
-          />
           <div className="absolute top-0 right-0 w-[50vw] h-[50vw] bg-primary/20 rounded-full blur-[120px] -translate-y-1/2 translate-x-1/3"></div>
           <div className="absolute bottom-0 left-0 w-[40vw] h-[40vw] bg-accent/30 rounded-full blur-[100px] translate-y-1/3 -translate-x-1/4"></div>
         </div>
@@ -119,17 +110,15 @@ export default function Home() {
               className="relative"
             >
               <div className="grid grid-cols-2 gap-4">
-                {/* landing page hero scenic modern student bedroom */}
                 <img 
                   src="https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=800&q=80" 
-                  alt="Student Room" 
+                  alt="Modern student room at Social Hub Vienna" 
                   className="rounded-3xl object-cover h-64 w-full shadow-lg"
                 />
                 <div className="grid grid-rows-2 gap-4">
-                  {/* landing page hero modern coliving space */}
                   <img 
-                    src="https://pixabay.com/get/gc41adbf107c10d218925b427817f36b1c6a8947b4fdb6c244b9c4e62bf6ef46577a8bd6a3b1a81919e4e59befc0098cf_1280.jpg" 
-                    alt="Study Area" 
+                    src="https://images.unsplash.com/photo-1497366216548-37526070297c?w=600&q=80" 
+                    alt="Coliving common area" 
                     className="rounded-3xl object-cover h-[120px] w-full shadow-md"
                   />
                   <div className="bg-primary rounded-3xl p-6 flex flex-col justify-center text-primary-foreground shadow-md">
