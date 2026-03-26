@@ -11,7 +11,11 @@ const conversationHistory: Record<string, Array<{ role: "user" | "assistant"; co
 
 function verifyTwilioSignature(req: Request): boolean {
   if (!TWILIO_AUTH_TOKEN) {
-    req.log.warn("TWILIO_AUTH_TOKEN not set — skipping Twilio signature verification (development mode)");
+    if (process.env.NODE_ENV === "production") {
+      req.log.error("TWILIO_AUTH_TOKEN is not set in production — rejecting WhatsApp webhook request");
+      return false;
+    }
+    req.log.warn("TWILIO_AUTH_TOKEN not set — skipping signature verification in development");
     return true;
   }
 

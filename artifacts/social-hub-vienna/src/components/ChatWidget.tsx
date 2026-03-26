@@ -17,13 +17,6 @@ export function ChatWidget() {
   const handleOpen = () => {
     setIsOpen(true);
     setHasUnread(false);
-    
-    // Add initial greeting if empty
-    if (messages.length === 0) {
-      // We don't push this to the hook because it's just local UI state, 
-      // but to keep it simple and in sync with the backend history, we might want a silent initialized state.
-      // For now, let's just let the user initiate, or we can render a static greeting at the top.
-    }
   };
 
   const handleSubmit = (e: React.FormEvent) => {

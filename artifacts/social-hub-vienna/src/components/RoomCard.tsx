@@ -1,6 +1,6 @@
 import { MapPin, Maximize, Wifi, Tv, Coffee } from "lucide-react";
 import { Button } from "./ui/button";
-import type { Room } from "@workspace/api-client-react/src/generated/api.schemas";
+import type { Room } from "@workspace/api-client-react";
 
 export function RoomCard({ room }: { room: Room }) {
   // Map some basic amenities to icons for visual flair
@@ -78,7 +78,7 @@ export function RoomCard({ room }: { room: Room }) {
         <div className="mb-6">
           <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-3">Included Amenities</h4>
           <div className="flex flex-wrap gap-2">
-            {room.amenities?.slice(0, 4).map((amenity, i) => (
+            {room.amenities?.slice(0, 4).map((amenity: string, i: number) => (
               <span key={i} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-secondary text-secondary-foreground text-xs font-medium">
                 {renderAmenityIcon(amenity)}
                 {amenity}

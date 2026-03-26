@@ -100,15 +100,15 @@ export function useChat() {
           }
         }
       }
-    } catch (err: any) {
-      if (err.name === "AbortError") {
-        console.log("Chat stream aborted");
+    } catch (err: unknown) {
+      if (err instanceof Error && err.name === "AbortError") {
+        // Stream was intentionally aborted — no action needed
       } else {
         console.error("Chat error:", err);
         setError("Failed to send message. Please try again.");
-        // Remove the empty assistant message if it failed
         setMessages((prev) => {
-          if (prev.length > 0 && prev[prev.length - 1].role === "assistant" && prev[prev.length - 1].content === "") {
+          const last = prev[prev.length - 1];
+          if (prev.length > 0 && last.role === "assistant" && last.content === "") {
             return prev.slice(0, -1);
           }
           return prev;
